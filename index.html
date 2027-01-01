@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quack Hop</title>
-<meta name="claude:search" content="Quack Hop is a voice-controlled browser game in which a small yellow duck crosses a pond course from start to finish. Talking softly into the microphone makes the duck walk, and a louder sound makes it jump, higher the louder you are, over stretches of water, onto raised grassy steps and moving logs, past crabs and leaping fish, across slippery ice and dark night levels with feather and shield power-ups and a hero ladder that turns the duck into a ninja duck, a rocket duck and a fire phoenix as you collect coins, collecting coins for a saved best score. A live volume meter shows the walk and jump levels, with a sensitivity slider and calibration; hold-to-jump buttons work without a microphone, and a full-screen button fills the screen, including in landscape on a phone. A side-scrolling platformer with a sound-powered, scream-to-jump style control.">
+<meta name="claude:search" content="Quack Hop is a voice-controlled browser game in which a small yellow duck crosses a pond course from start to finish. Talking softly into the microphone makes the duck walk, and a louder sound makes it jump, higher the louder you are, over stretches of water, onto raised grassy steps and moving logs, past crabs and leaping fish, across slippery ice and dark night levels with feather and shield power-ups and a hero ladder that turns the duck into a ninja duck, a rocket duck and a fire phoenix as you collect coins, collecting coins for a saved best score. A live volume meter shows the walk and jump levels, with a sensitivity slider and calibration, a motion mode where walking and jumping with a phone moves the duck; hold-to-jump buttons work without a microphone, and a full-screen button fills the screen, including in landscape on a phone. A side-scrolling platformer with a sound-powered, scream-to-jump style control.">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -42,7 +42,10 @@ canvas{display:block;width:100%;height:100%}
 .cbar{height:12px;border-radius:999px;background:rgba(255,255,255,.2);overflow:hidden;margin:6px 0}
 .cbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd54a,#ff7a1a)}
 .cbar.live i{background:linear-gradient(90deg,#5cbf4a,#ffc928 60%,#ff5c3a)}
-.calbox[hidden],.row[hidden]{display:none}
+.calbox[hidden],.row[hidden],.diff[hidden]{display:none}
+.diff{display:inline-flex;gap:0;margin:0 0 12px;border-radius:14px;overflow:hidden;box-shadow:0 4px 0 #9bb9c7}
+.diff button{border-radius:0;box-shadow:none;min-width:84px;background:rgba(255,255,255,.85)}
+.diff button[aria-pressed=true]{background:var(--duck);color:#3a2600}
 .overlay[hidden]{display:none}
 .card{max-width:480px}
 .card h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 6px;font-weight:800}
@@ -72,6 +75,11 @@ label{display:block;font-weight:700;margin-top:10px}
 label small{font-weight:500;color:var(--soft)}
 input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
 .how{margin:0;padding-left:20px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gal div{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:12px;background:light-dark(#eef7fc,#0f2142);font-size:14px;line-height:1.25}
+.gal i{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.gal b{display:block}
+.gal .lk{opacity:.55}
 .how li{margin:2px 0}
 .note{font-size:14px;color:var(--soft);margin:8px 0 0}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
@@ -107,6 +115,7 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
     <span id="hScore">Score 0</span>
     <span id="hBest">Best 0</span>
     <span id="hPow" hidden></span>
+    <span id="hMot" hidden>Motion: still</span>
     <span class="prog" aria-hidden="true"><i id="hProg"></i></span>
     <span class="mini" aria-hidden="true" title="Your voice"><i id="hVol"></i><b id="hW"></b><b id="hJ"></b></span>
     <button class="fsb" id="btnSnd" aria-pressed="true">Sound on</button>
@@ -121,14 +130,18 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
     <div class="card" id="ovCard">
       <img src="apple-touch-icon.png" alt="">
       <h2>Quack Hop</h2>
-      <p>Talk softly to walk. Get louder to jump. The duck jumps higher the louder you are.</p>
+      <p>Talk softly to walk, get louder to jump. Or hold your phone and walk or jump for real.</p>
       <div class="calbox" id="calBox" hidden>
         <b id="calStep">Step 1 of 3</b>
         <div class="cbar"><i id="calBar"></i></div>
         <div class="cbar live"><i id="calLive"></i></div>
       </div>
+      <div class="diff" id="diffRow" role="group" aria-label="Difficulty">
+        <button class="alt" data-d="easy">Easy</button><button class="alt" data-d="normal">Normal</button><button class="alt" data-d="hard">Hard</button>
+      </div>
       <div class="row" id="ovRow">
         <button id="btnMic">Start with microphone</button>
+        <button id="btnMotion">Start with motion</button>
         <button class="alt" id="btnPads">Play with buttons</button>
         <button class="alt" id="btnRecal">Recalibrate voice</button>
       </div>
@@ -158,18 +171,24 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
     </div>
     <p class="note" id="calNote">The first time you start with the microphone, a short three-step check learns your quiet, soft and loud voice.</p>
   </section>
+  <section class="panel" style="grid-column:1/-1">
+    <h3>Heroes <small id="galCount" style="font-weight:500;color:var(--soft)"></small></h3>
+    <div class="gal" id="gal"></div>
+  </section>
   <section class="panel">
     <h3>How to play</h3>
     <ul class="how">
-      <li>Silence: the duck stands still.</li>
+      <li>Three ways to play: your voice, your body with Start with motion, or the buttons.</li>
+      <li>Motion: hold your phone and walk on the spot to make the duck walk, and jump for real to make it jump (a bigger jump gives a higher jump). Stand still and the duck waits. Hold the phone firmly and play in a clear space. Motion works on the GitHub link in a phone browser.</li>
+      <li>Voice, silence: the duck stands still.</li>
       <li>Soft talking or humming: it walks forward.</li>
       <li>A loud "quack!": it jumps, and a louder sound means a higher, longer jump.</li>
       <li>Miss a gap and the duck falls in the water and loses a life.</li>
-      <li>Your first coin gives the duck a shield bubble that saves it from one splash.</li>
-      <li>Keep collecting coins to climb the hero ladder: 3 coins make a Ninja duck (faster, double jump, flips crabs), 7 make a Rocket duck (fly with your voice over the water), and 12 make a Fire phoenix (flies and burns crabs).</li>
+      <li>Pick Easy, Normal or Hard on the start screen. On Easy and Normal your first coin gives the duck a shield bubble that saves it from one splash.</li>
+      <li>Keep collecting coins to climb a ladder of 26 heroes, each with its own power: Ninja duck, Rocket duck, Giant duck, Wizard duck and many more, up to four mighty dragons. On Normal a new hero arrives every 4 coins (Easy every 2, Hard every 7). Each hero lasts about ten seconds.</li>
       <li>Catch a leaping fish to jump straight up to the next hero.</li>
       <li>Hop over crabs, or land on top of one to flip it.</li>
-      <li>Reach the flag to finish each of the eight levels. Later levels have wider gaps, moving logs, ice and darkness.</li>
+      <li>Reach the flag to finish each of the eight levels. Levels are long, with checkpoints along the way. Later levels have wider gaps, moving logs, ice and darkness.</li>
       <li>Grab a golden feather: for ten seconds even a whisper sends the duck flying.</li>
       <li>Grab a blue shield: it saves the duck from one splash or pinch.</li>
       <li>On the ice levels the duck slides, so slow down early. On night levels you only see what's near the duck.</li>
@@ -219,26 +238,41 @@ const LEVELS = [
 const isIce = () => /ice/.test(LEVELS[game.level].world || '');
 const isNight = () => /night/.test(LEVELS[game.level].world || '');
 
+// difficulty: Easy is the gentle version, Normal sits in the middle, Hard is close to the original
+const DIFF = {
+  easy:   { label: 'Easy',   gap: i => 0.82,                  lives: 5, land: 1.0,  coyote: 0.16, crab: [24, 5], fishH: 95,  fishR: 46, mag: 95, coinR: 34, walkCoins: 2, coinY: g => 30 + g * 0.2,  shield: true,  ladder: [3, 7, 12] },
+  normal: { label: 'Normal', gap: i => 0.84 + 0.14 * i / 7,   lives: 3, land: 0.85, coyote: 0.12, crab: [30, 7], fishH: 115, fishR: 38, mag: 55, coinR: 28, walkCoins: 1, coinY: g => 40 + g * 0.3,  shield: true,  ladder: [5, 10, 16] },
+  hard:   { label: 'Hard',   gap: i => 0.95 + 0.05 * i / 7,   lives: 3, land: 0.6,  coyote: 0.08, crab: [36, 9], fishH: 140, fishR: 30, mag: 0,  coinR: 22, walkCoins: 0, coinY: g => 50 + g * 0.45, shield: false, ladder: [8, 15, 24] }
+};
+let diff = store.get('diff', 'normal'); if (!DIFF[diff]) diff = 'normal';
+const D = () => DIFF[diff];
 let plats = [], crumbs = [], crabs = [], fish = [], items = [], finishX = 0, levelEnd = 0, lt = 0;
 function buildLevel(i) {
   plats = []; crumbs = []; crabs = []; fish = []; items = []; lt = 0;
   let x = 0, prev = null, gi = 0;
-  const segs = LEVELS[i].segs;
-  segs.forEach(([gap0, w, h, mv], si) => {
-    const gap = Math.round(gap0 * 0.82), px = x + gap;
+  const base = LEVELS[i].segs.map(sg => [sg[0], sg[1], sg[2], sg[3] || null]), mid = base.slice(1, -1);
+  const segs = [[...base[0], 0, false]];
+  for (let r = 0; r < 3; r++) {
+    if (r > 0) segs.push([90, 300, 0, null, -1, true]);
+    mid.forEach((sg, k) => segs.push([Math.round(sg[0] * (1 + r * 0.05)), sg[1], sg[2], sg[3] ? { ...sg[3] } : null, k + 1, false]));
+  }
+  segs.push([...base[base.length - 1], base.length - 1, false]);
+  const lastSi = base.length - 1;
+  segs.forEach(([gap0, w, h, mv, si, cp]) => {
+    const gap = Math.round(gap0 * D().gap(i)), px = x + gap;
     if (prev && gap > 0) {
       const top = BASE - Math.max(prev.h, h);
-      crumbs.push({ x: px - gap / 2, y: top - 30 - gap * 0.2, got: false, v: 1 });
+      crumbs.push({ x: px - gap / 2, y: top - D().coinY(gap), got: false, v: 1 });
       if (gap >= 80 && gi++ % 2 === 0) fish.push({ x: px - gap / 2, period: 3.4, phase: Math.random() * 3, until: 0 });
     }
-    prev = { x: px, w, h, top: BASE - h, bx: px, bt: BASE - h, mv: mv || null, log: !!mv, dx: 0, dy: 0 };
+    prev = { x: px, w, h, top: BASE - h, bx: px, bt: BASE - h, mv: mv || null, log: !!mv, dx: 0, dy: 0, cp };
     plats.push(prev);
-    if (!mv && si > 0 && si < segs.length - 1) {
+    if (!mv && si > 0 && si < lastSi) {
       if (si % 3 === 1) crumbs.push({ x: px + w / 2, y: prev.top - 190, got: false, v: 5 });
-      for (let k = 1; k <= 2; k++) crumbs.push({ x: px + w * k / 3, y: prev.top - 26, got: false, v: 1 });
+      for (let k = 1, n = D().walkCoins; k <= n; k++) crumbs.push({ x: px + w * k / (n + 1), y: prev.top - 26, got: false, v: 1 });
       if (i >= 1 && si === 2) items.push({ x: px + w / 2, y: prev.top - 70, kind: 'shield', got: false });
       if (i >= 1 && si === 4) items.push({ x: px + w / 2, y: prev.top - 60, kind: 'feather', got: false });
-      if (i >= 1 && w >= 200 && si % 2 === i % 2 && si !== 4) crabs.push({ p: prev, off: Math.random() * (w - 70), dir: 1, sp: 24 + i * 5, dead: 0 });
+      if (i >= 1 && w >= 200 && si % 2 === i % 2 && si !== 4) crabs.push({ p: prev, off: Math.random() * (w - 70), dir: 1, sp: D().crab[0] + i * D().crab[1], dead: 0 });
     }
     x = px + w;
   });
@@ -263,11 +297,11 @@ function resetDuck(x) {
 }
 function startLevel(i, fresh) {
   if (fresh) { game.banked = 0; game.bankedCoins = 0; }
-  game.level = i; game.lives = 5; game.pts = 0; game.feather = 0; game.shield = false; game.dragon = 0; game.dragonExtra = 0; game.form = 'duck'; game.formT = 0; game.heroCoins = 0; game.maxX = 0; game.coins = game.bankedCoins;
+  game.level = i; game.lives = D().lives; game.pts = 0; game.feather = 0; game.shield = false; game.dragon = 0; game.dragonExtra = 0; game.form = 'duck'; game.formT = 0; if (fresh) game.heroCoins = 0; game.maxX = 0; game.coins = game.bankedCoins;
   buildLevel(i); duck.check = 60; resetDuck(60); camX = 0; parts = [];
   game.mode = 'play'; hideOverlay(); hud(); play('quack');
 }
-function platAt(x) { let best = null; for (const p of plats) if (x + HALF > p.x && x - HALF < p.x + p.w && (!best || p.top < best.top)) best = p; return best; }
+function platAt(x) { let best = null; for (const p of plats) if (x + HALF * D().land > p.x && x - HALF * D().land < p.x + p.w && (!best || p.top < best.top)) best = p; return best; }
 
 // ---------- game sounds (made with Web Audio) ----------
 let sctx = null, muted = store.get('muted', false), micHoldUntil = 0;
@@ -328,7 +362,7 @@ function dbToLevel(db) {
 }
 function level() {
   let v = micOn ? micLevel : 0;
-  if (virt.walk) v = Math.max(v, S.walkT + (S.jumpT - S.walkT) * 0.9);
+  if (virt.walk || motionWalking()) v = Math.max(v, S.walkT + (S.jumpT - S.walkT) * 0.9);
   if (virt.spikeT > 0) v = Math.max(v, virt.spike);
   return v;
 }
@@ -386,7 +420,7 @@ async function calibrate() {
   const before = game.mode; game.mode = 'calib';
   const card = $('ovCard'), box = $('calBox');
   card.querySelector('h2').textContent = 'Tune the duck to your voice';
-  $('ovRow').hidden = true; box.hidden = false; $('ov').hidden = false; $('ovNote').textContent = '';
+  $('ovRow').hidden = true; $('diffRow').hidden = true; box.hidden = false; $('ov').hidden = false; $('ovNote').textContent = '';
   const steps = [
     ['Stay quiet', 'Keep the room quiet for a moment so I can hear the background noise.', 2200],
     ['Say "quack" softly', 'Talk or quack in your soft, gentle voice, the way you want the duck to walk.', 2800],
@@ -414,8 +448,42 @@ async function calibrate() {
   card.querySelector('p').textContent = okRange ? 'Soft voice walks, and the louder you quack, the higher the duck jumps.' : 'Your soft and loud voices sounded close, so try a much louder quack at the jump step next time. You can recalibrate any time.';
   $('calNote').textContent = 'Calibrated to your voice. Use Recalibrate if the room changes.';
   await new Promise(r => setTimeout(r, 1300));
-  box.hidden = true; $('ovRow').hidden = false; calibrating = false; game.mode = before;
+  box.hidden = true; $('ovRow').hidden = false; $('diffRow').hidden = false; calibrating = false; game.mode = before;
   return true;
+}
+
+// ---------- motion control: walk in place to walk, jump for real to jump ----------
+let motionOn = false;
+const mot = { count: 0, steps: [], buf: [], fall: 0, jumpAt: 0, until: 0, state: 'still' };
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const m = Math.hypot(a.x, a.y, a.z), now = performance.now();
+  mot.count++;
+  mot.buf.push([now, m]); while (mot.buf.length && now - mot.buf[0][0] > 500) mot.buf.shift();
+  if (m > 12 && now - (mot.steps[mot.steps.length - 1] || 0) > 280) mot.steps.push(now);
+  mot.steps = mot.steps.filter(x => now - x < 1300);
+  mot.fall = m < 4.5 ? mot.fall + 1 : 0;
+  if ((mot.fall >= 5 || m > 25) && now - mot.jumpAt > 750) {
+    const push = mot.buf.reduce((mx, b) => Math.max(mx, b[1]), 0);
+    const k = Math.max(0, Math.min(1, (push - 14) / 14));
+    mot.jumpAt = now; mot.until = now + 650; mot.steps = [];
+    virt.spike = S.jumpT + 0.05 + (0.95 - S.jumpT) * k; virt.spikeT = 0.22;
+  }
+}
+function motionWalking() { const now = performance.now(); return motionOn && now > mot.until && mot.steps.length >= 2 && now - mot.steps[mot.steps.length - 1] < 800; }
+function motionState() { const now = performance.now(); return now < mot.until ? 'jumping' : motionWalking() ? 'walking' : 'still'; }
+async function startMotion() {
+  const note = $('ovNote');
+  if (typeof DeviceMotionEvent === 'undefined') { note.textContent = 'This device has no motion sensor here. Try the GitHub link on your phone, or use the microphone or buttons.'; return false; }
+  try { const pm = window.claude?.use ? await window.claude.use('permissions') : null; if (pm && pm.request) await pm.request(['motion']); } catch (e) {}
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    try { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') { note.textContent = 'Motion access was not allowed, so motion control is off. You can use the microphone or buttons.'; return false; } }
+    catch (e) { note.textContent = 'Motion is not available here. Open the GitHub link in Safari or Chrome on your phone, or use the microphone or buttons.'; return false; }
+  }
+  addEventListener('devicemotion', onMotion);
+  const got = await new Promise(r => { const t0 = performance.now(); const iv = setInterval(() => { if (mot.count > 0) { clearInterval(iv); r(true); } else if (performance.now() - t0 > 1500) { clearInterval(iv); r(false); } }, 100); });
+  if (!got) { removeEventListener('devicemotion', onMotion); note.textContent = 'No motion readings came through. Open the GitHub link on your phone in Safari or Chrome, or use the microphone or buttons.'; return false; }
+  motionOn = true; return true;
 }
 
 // ---------- input ----------
@@ -453,6 +521,15 @@ $('btnMic').addEventListener('click', async () => {
     if (game.mode === 'won') startLevel(0, true); else startLevel(game.level);
   }
 });
+$('btnMotion').addEventListener('click', async () => {
+  sfxInit();
+  if (game.mode !== 'menu' && game.mode !== 'over' && game.mode !== 'won') return;
+  const ok = motionOn || await startMotion();
+  if (!ok) return;
+  $('hMot').hidden = false; $('pads').hidden = true;
+  banner = { text: 'Motion control on', sub: 'Hold the phone firmly and play in a clear space', t: 2.6, c: '#8fe36a' };
+  if (game.mode === 'won') startLevel(0, true); else startLevel(game.level);
+});
 $('btnPads').addEventListener('click', () => {
   sfxInit();
   $('pads').hidden = false;
@@ -465,7 +542,22 @@ $('btnCal').addEventListener('click', async () => {
   if (game.mode === 'play') { game.mode = 'over'; showOverlay('Recalibrate', 'Tune the duck to your voice, then carry on.', 'Continue with microphone', 'Continue with buttons'); }
   await calibrate();
 });
-$('btnRecal').addEventListener('click', async () => { await calibrate(); });
+$('btnRecal').addEventListener('click', async () => { $('diffRow').hidden = true; await calibrate(); $('diffRow').hidden = false; });
+function gallery() {
+  const rows = HEROES.map((h, i) => {
+    const got = unlocked.includes(h.id), at = (i + 1) * STEP[diff];
+    const el = document.createElement('div'); if (!got) el.className = 'lk';
+    const dot = document.createElement('i'); dot.style.background = got ? h.color : '#9aa8b5';
+    const tx = document.createElement('span'); const b = document.createElement('b');
+    b.textContent = got ? h.name : 'Hero ' + (i + 1); tx.append(b, document.createTextNode(got ? h.power : 'Unlocks at ' + at + ' coins'));
+    el.append(dot, tx); return el;
+  });
+  $('gal').replaceChildren(...rows);
+  $('galCount').textContent = unlocked.length + ' of ' + HEROES.length + ' unlocked';
+}
+function diffUI() { for (const b of $('diffRow').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.d === diff)); }
+$('diffRow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = b.dataset.d; store.set('diff', diff); diffUI(); gallery(); buildLevel(game.level); resetDuck(60); hud(); });
+diffUI();
 $('btnStop').addEventListener('click', stopMic);
 $('sens').addEventListener('input', e => { S.sens = +e.target.value; store.set('sens', S.sens); });
 $('jt').addEventListener('input', e => { S.jumpT = Math.max(S.walkT + 0.12, +e.target.value / 100); store.set('jumpT2', S.jumpT); placeMarks(); });
@@ -536,8 +628,8 @@ let lastPow = '';
 function hudPow() {
   const bits = [];
   if (game.feather > 0) bits.push('Feather ' + Math.ceil(game.feather) + 's');
-  if (game.form !== 'duck') bits.push(FORMS[game.form].name + ' ' + Math.max(1, Math.ceil(game.form === 'ninja' ? game.formT : game.dragon)) + 's');
-  else { const nx = LADDER.slice(1).find(f => game.heroCoins < FORMS[f].coins); if (nx) bits.push(FORMS[nx].name + ' in ' + (FORMS[nx].coins - game.heroCoins)); }
+  if (game.form !== 'duck') bits.push(FORMS[game.form].name + ' ' + Math.max(1, Math.ceil(has('fly') ? game.dragon : game.formT)) + 's');
+  else { const nx = LADDER.slice(1).find(f => game.heroCoins < need(f)); if (nx) bits.push(FORMS[nx].name + ' in ' + (need(nx) - game.heroCoins)); }
   if (game.shield) bits.push('Shield');
   const k = bits.join(' · ');
   if (k === lastPow) return; lastPow = k;
@@ -555,36 +647,72 @@ function ring(x, y, c) { parts.push({ x, y, vx: 0, vy: 0, g: 0, life: .6, ring: 
 function burst(x, y, n, c) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 260, vy: -Math.random() * 240, life: .7, g: 300, c: c || ['#ffdf6b', '#ff9a2e', '#ff4d1a'][i % 3], r: 2 + Math.random() * 3, glow: 1 }); }
 function smoke(x, y) { for (let i = 0; i < 18; i++) parts.push({ x: x + (Math.random() - .5) * 30, y: y + (Math.random() - .5) * 30, vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 60, life: .9, g: -40, c: 'rgba(235,235,245,.75)', r: 6 + Math.random() * 7, soft: 1 }); }
 // the hero ladder: duck -> ninja duck -> rocket duck -> fire phoenix
-const FORMS = {
-  ninja: { name: 'Ninja duck', coins: 3, time: 12, color: '#ff4d6d' },
-  rocket: { name: 'Rocket duck', coins: 7, time: 10, color: '#4fb0ff' },
-  phoenix: { name: 'Fire phoenix', coins: 12, time: 10, color: '#ff7a1a' }
-};
-const LADDER = ['duck', 'ninja', 'rocket', 'phoenix'];
-let banner = { text: '', t: 0, c: '#fff' };
+// 26 original heroes. ab: speed, double, float, magnet, water, fly, flip, burn, tiny, giant
+const HEROES = [
+  { id: 'ninja', name: 'Ninja duck', power: 'Double jump and super speed', ab: ['double', 'speed', 'flip'], acc: 'mask', color: '#ff4d6d' },
+  { id: 'turbo', name: 'Turbo duck', power: 'Runs extra fast', ab: ['speed'], acc: 'goggles', pal: ['#ffe0b0', '#ff9a3c', '#c85a00'], color: '#ff9a3c' },
+  { id: 'bubble', name: 'Bubble duck', power: 'Floats gently through the air', ab: ['float'], acc: 'bubble', pal: ['#e8fbff', '#8fdcff', '#3a9fd0'], color: '#8fdcff' },
+  { id: 'magnet', name: 'Magnet duck', power: 'Pulls coins from far away', ab: ['magnet'], acc: 'magnet', pal: ['#ffd0d0', '#ff5a5a', '#b01c1c'], color: '#ff5a5a' },
+  { id: 'frost', name: 'Frost duck', power: 'Bounces off the water', ab: ['water'], acc: 'icecrown', pal: ['#ffffff', '#cdeeff', '#7fb8e0'], color: '#9fe0ff' },
+  { id: 'rocket', name: 'Rocket duck', power: 'Flies on your voice', ab: ['fly', 'flip'], sprite: 'rocket', color: '#4fb0ff' },
+  { id: 'leaf', name: 'Leaf duck', power: 'Floats and double jumps', ab: ['float', 'double'], acc: 'leaf', pal: ['#e6ffd0', '#8fd65a', '#3f8f2a'], color: '#8fd65a' },
+  { id: 'thunder', name: 'Thunder duck', power: 'Lightning fast, zaps crabs', ab: ['speed', 'flip'], acc: 'bolt', pal: ['#efe0ff', '#a070ff', '#5a2ab0'], color: '#ffd23f' },
+  { id: 'tiny', name: 'Tiny duck', power: 'Small and springy, jumps higher', ab: ['tiny'], pal: ['#ffe6f2', '#ff9ccc', '#d0508c'], color: '#ff9ccc', scale: 0.72 },
+  { id: 'giant', name: 'Giant duck', power: 'Huge, squashes crabs', ab: ['giant', 'flip'], pal: ['#fff6c8', '#ffd23f', '#c89400'], color: '#ffd23f', scale: 1.45 },
+  { id: 'shadow', name: 'Shadow duck', power: 'Slips past crabs like a ghost', ab: ['flip', 'speed'], acc: 'hood', pal: ['#b9a8d8', '#5a4880', '#231a3a'], color: '#8a70c8' },
+  { id: 'knight', name: 'Knight duck', power: 'Armored: bounces off water', ab: ['flip', 'water'], acc: 'helmet', pal: ['#ffffff', '#c8d0da', '#7a8696'], color: '#c8d0da' },
+  { id: 'pirate', name: 'Pirate duck', power: 'Grabs coins and double jumps', ab: ['magnet', 'double'], acc: 'pirate', color: '#8b5e34' },
+  { id: 'wizard', name: 'Wizard duck', power: 'Floats and burns crabs with magic', ab: ['float', 'burn'], acc: 'wizard', pal: ['#dfe8ff', '#6f8cff', '#2a3fa8'], color: '#6f8cff', fire: ['#ffffff', '#b9c8ff', '#6f8cff'] },
+  { id: 'firedragon', name: 'Fire dragon', power: 'A powerful dragon: flies and breathes fire', ab: ['fly', 'burn'], sprite: 'dragon', color: '#ff5a1f', time: 12 },
+  { id: 'cloud', name: 'Cloud duck', power: 'Drifts over the water on a cloud', ab: ['fly', 'flip'], acc: 'cloud', pal: ['#ffffff', '#eef3ff', '#b8c4dc'], color: '#ffffff' },
+  { id: 'samurai', name: 'Samurai duck', power: 'Swift, double jumps, cuts through crabs', ab: ['speed', 'double', 'flip'], acc: 'topknot', pal: ['#ffe0d8', '#ff6a5a', '#a82418'], color: '#ff6a5a' },
+  { id: 'astro', name: 'Astro duck', power: 'Moon gravity and a double jump', ab: ['float', 'double'], acc: 'astro', pal: ['#ffffff', '#e6ecf5', '#9aa8bc'], color: '#cfe0ff' },
+  { id: 'crystal', name: 'Crystal duck', power: 'Diamond hard: bounces off water', ab: ['water', 'flip', 'magnet'], acc: 'crystal', pal: ['#e8ffff', '#7ff0f0', '#2aa8b8'], color: '#7ff0f0' },
+  { id: 'eagle', name: 'Storm eagle duck', power: 'Soars fast on giant wings', ab: ['fly', 'flip', 'speed'], acc: 'bigwings', pal: ['#fff0d8', '#d8a060', '#7a4a20'], color: '#d8a060' },
+  { id: 'lava', name: 'Lava duck', power: 'Burns crabs and steams over water', ab: ['burn', 'water'], acc: 'flames', pal: ['#ffe0a0', '#ff6a1a', '#a01c08'], color: '#ff6a1a' },
+  { id: 'phoenix', name: 'Fire phoenix', power: 'Flies and burns everything in its way', ab: ['fly', 'burn'], sprite: 'phoenix', color: '#ff7a1a' },
+  { id: 'king', name: 'Golden king duck', power: 'Giant, grabs every coin', ab: ['giant', 'magnet', 'flip'], acc: 'crown', pal: ['#fff8d0', '#ffcf33', '#b88a00'], color: '#ffcf33', scale: 1.35 },
+  { id: 'icedragon', name: 'Ice dragon', power: 'A powerful dragon with freezing breath', ab: ['fly', 'burn'], sprite: 'dragon', dpal: ['#e6fbff', '#7fcfff', '#2a6fa8', '#d0f4ff', '#2a5f9a', '#8fd8ff', '#ffffff'], fire: ['#ffffff', '#cdf3ff', '#7fcfff'], color: '#7fcfff', time: 12 },
+  { id: 'thunderdragon', name: 'Thunder dragon', power: 'A powerful dragon that breathes lightning', ab: ['fly', 'burn', 'speed'], sprite: 'dragon', dpal: ['#efe0ff', '#9060e8', '#3a1a80', '#ffd23f', '#4a1f9a', '#c8a0ff', '#fff3a0'], fire: ['#ffffff', '#fff3a0', '#c8a0ff'], color: '#c8a0ff', time: 12 },
+  { id: 'elder', name: 'Elder sky dragon', power: 'The mightiest dragon: flies, burns, unstoppable', ab: ['fly', 'burn', 'speed'], sprite: 'dragon', dpal: ['#fff6c8', '#e8b020', '#8a4a08', '#ffe680', '#8a1a10', '#ff5a3a', '#ffffff'], color: '#ffcf33', time: 15, scale: 1.3 }
+];
+const FORMS = {}; for (const h of HEROES) { h.time = h.time || 10; FORMS[h.id] = h; }
+const LADDER = ['duck', ...HEROES.map(h => h.id)];
+const STEP = { easy: 2, normal: 4, hard: 7 };
+const need = f => LADDER.indexOf(f) * STEP[diff];
+const has = a => game.form !== 'duck' && FORMS[game.form] && FORMS[game.form].ab.includes(a);
+let unlocked = store.get('heroes', []);
+let banner = { text: '', sub: '', t: 0, c: '#fff' };
 function startForm(f) {
   const F = FORMS[f];
   game.form = f; game.formT = F.time; game.feather = 0;
+  if (!unlocked.includes(f)) { unlocked.push(f); store.set('heroes', unlocked); gallery(); }
   flashT = 0.35; smoke(duck.x, duck.y - 30); ring(duck.x, duck.y - 30, F.color); ring(duck.x, duck.y - 30, '#ffffff');
   burst(duck.x, duck.y - 30, 24, F.color);
-  play(f === 'phoenix' ? 'roar' : 'power');
-  banner = { text: F.name + '!', t: 1.6, c: F.color };
-  if (f === 'rocket' || f === 'phoenix') { game.dragon = F.time; game.dragonExtra = 0; duck.ground = false; duck.on = null; duck.vy = -220; }
+  const big = F.sprite === 'dragon' || F.sprite === 'phoenix';
+  play(big ? 'roar' : 'power'); if (big) flashT = 0.5;
+  banner = { text: (big ? 'Behold: ' : '') + F.name + '!', sub: F.power, t: 2.2, c: F.color };
+  if (game.dragon > 0 && !F.ab.includes('fly') && !duck.ground) game.shield = true;
+  if (F.ab.includes('fly')) { game.dragon = F.time; game.dragonExtra = 0; duck.ground = false; duck.on = null; duck.vy = -220; }
   else game.dragon = 0;
   hudPow();
 }
-function nextForm() { const i = LADDER.indexOf(game.form); startForm(LADDER[Math.min(3, Math.max(1, i + 1))]); }
+function nextForm() {
+  const reached = LADDER.reduce((m, f, i) => game.heroCoins >= need(f) ? i : m, 0);
+  const i = Math.max(LADDER.indexOf(game.form), reached);
+  const n = Math.min(LADDER.length - 1, Math.max(1, i + 1));
+  game.heroCoins = Math.max(game.heroCoins, need(LADDER[n])); startForm(LADDER[n]); hudPow();
+}
 function checkLadder() {
   const cur = LADDER.indexOf(game.form);
   let best = null;
-  for (let i = 1; i < LADDER.length; i++) if (game.heroCoins >= FORMS[LADDER[i]].coins && i > cur) best = LADDER[i];
+  for (let i = 1; i < LADDER.length; i++) if (game.heroCoins >= need(LADDER[i]) && i > cur) best = LADDER[i];
   if (best) startForm(best);
 }
 function startDragon() { nextForm(); }
 function endDragon() {
   const p = platAt(duck.x);
   game.dragon = 0; game.dragonExtra = 0; smoke(duck.x, duck.y - 30); play('poof');
-  if (game.form === 'phoenix') game.heroCoins = 0;
   game.form = 'duck'; game.formT = 0;
   if (p) { duck.y = p.top; duck.ground = true; duck.on = p; }
   duck.vx = 0; duck.vy = 0; duck.inv = 0.8; duck.cooldown = 0.4; hudPow();
@@ -597,8 +725,8 @@ function dragonMove(dt, L) {
     game.dragonExtra += dt; game.dragon = 0.001;
   }
   hudPow();
-  const rocket = game.form === 'rocket';
-  const sp = L >= S.walkT ? (rocket ? 280 : 240) : (rocket ? 170 : 150);
+  const H0 = FORMS[game.form] || {}, rocket = H0.sprite === 'rocket', fast = has('speed') ? 1.15 : 1;
+  const sp = (L >= S.walkT ? (rocket ? 280 : 240) : (rocket ? 170 : 150)) * fast;
   duck.vx += (sp - duck.vx) * Math.min(1, dt * 4);
   if (L >= S.walkT) duck.vy -= (rocket ? 800 + L * 1200 : 900 + L * 1500) * dt;
   duck.vy += G * (rocket ? 0.36 : 0.3) * dt;
@@ -610,7 +738,8 @@ function dragonMove(dt, L) {
   if (!p && duck.y > WATER - 30) duck.vy = -300;
   duck.step += dt * 9;
   if (rocket) { if (Math.random() < (L >= S.walkT ? 1 : 0.5)) parts.push({ x: duck.x - 22, y: duck.y - 14, vx: -160 - Math.random() * 80, vy: 60 + Math.random() * 60, life: .35, g: 0, c: ['#fff2a8', '#ffb347', '#8fd0ff'][Math.random() * 3 | 0], r: 3 + Math.random() * 3, glow: 1 }); }
-  else if (Math.random() < (L >= S.walkT ? 0.9 : 0.35)) parts.push({ x: duck.x + 40, y: duck.y - 46, vx: 230 + Math.random() * 90, vy: (Math.random() - .5) * 60, life: .32, g: -90, c: ['#fff2a8', '#ffb347', '#ff5a1f'][Math.random() * 3 | 0], r: 3 + Math.random() * 4, glow: 1 });
+  else if (has('burn') && Math.random() < (L >= S.walkT ? 0.9 : 0.35)) { const fc = H0.fire || ['#fff2a8', '#ffb347', '#ff5a1f'], sc = H0.scale || 1; parts.push({ x: duck.x + 44 * sc, y: duck.y - 46 * sc, vx: 230 + Math.random() * 90, vy: (Math.random() - .5) * 60, life: .32, g: -90, c: fc[Math.random() * 3 | 0], r: (3 + Math.random() * 4) * sc, glow: 1 }); }
+  else if (Math.random() < .4) parts.push({ x: duck.x - 10, y: duck.y - 20, vx: -60, vy: (Math.random() - .5) * 30, life: .4, g: 0, c: 'rgba(255,255,255,.8)', r: 2, glow: 1 });
 }
 function hurt(kind) {
   if (game.dragon > 0) return false;
@@ -642,6 +771,7 @@ function update(dt) {
   const L = level();
   peak = Math.max(L, peak - dt * 0.6);
   meter(L);
+  if (motionOn) { const ms = motionState(); if (ms !== mot.state) { mot.state = ms; $('hMot').textContent = 'Motion: ' + ms; } }
   $('padCharge').style.width = (virt.charging ? virt.charge * 100 : 0) + '%';
 
   flashT = Math.max(0, flashT - dt);
@@ -661,7 +791,7 @@ function update(dt) {
     if (deadTimer <= 0) {
       if (game.lives <= 0) {
         game.mode = 'over'; game.coins = game.bankedCoins;
-        showOverlay('Out of lives', 'Score ' + score() + ', best ' + game.best + '. Try ' + LEVELS[game.level].name + ' again with five fresh lives.', micOn ? 'Try again' : 'Try again with microphone', 'Try again with buttons');
+        showOverlay('Out of lives', 'Score ' + score() + ', best ' + game.best + '. Try ' + LEVELS[game.level].name + ' again with ' + D().lives + ' fresh lives.', micOn ? 'Try again' : 'Try again with microphone', 'Try again with buttons');
         game.pts = 0; game.maxX = 0;
       } else { resetDuck(duck.check); game.mode = 'play'; }
     }
@@ -682,20 +812,20 @@ function update(dt) {
   if (game.feather > 0) { game.feather = Math.max(0, game.feather - dt); hudPow(); }
   const fly = game.feather > 0;
   const jT = fly ? S.walkT + 0.1 : S.jumpT;
-  const jv = l => fly ? jumpVel(Math.min(1, S.jumpT + 0.45 + (l - jT) * 1.5)) : jumpVel(l);
+  const jv = l => (fly ? jumpVel(Math.min(1, S.jumpT + 0.45 + (l - jT) * 1.5)) : jumpVel(l)) * (has('tiny') ? 1.15 : 1);
   const ice = isIce();
   jumpHold = L >= jT ? jumpHold + dt : 0;
   const loudOK = jumpHold >= 0.08;
   duck.sq = Math.max(0, duck.sq - dt * 4);
-  if (game.form === 'ninja') { game.formT -= dt; hudPow(); if (game.formT <= 0) { game.form = 'duck'; smoke(duck.x, duck.y - 30); play('poof'); hudPow(); } }
-  if (game.form === 'ninja' && duck.ground) duck.dj = false;
-  if (game.form === 'ninja' && !duck.ground && !duck.dj && duck.boost <= 0 && loudOK && jumpHold - dt < 0.08) {
+  if (game.form !== 'duck' && !has('fly')) { game.formT -= dt; hudPow(); if (game.formT <= 0) { game.form = 'duck'; smoke(duck.x, duck.y - 30); play('poof'); hudPow(); } }
+  if (duck.ground) duck.dj = false;
+  if (has('double') && !duck.ground && !duck.dj && duck.boost <= 0 && loudOK && jumpHold - dt < 0.08) {
     duck.dj = true; duck.launchV = jv(L) * 0.9; duck.vy = -duck.launchV; duck.boost = 0.12; ring(duck.x, duck.y - 10, '#ff4d6d');
   }
   if (game.dragon > 0) dragonMove(dt, L);
   else {
   if (duck.ground) {
-    const target = L >= S.walkT ? WALK * (game.form === 'ninja' ? 1.35 : 1) * (0.3 + 0.7 * Math.min(1, (L - S.walkT) / Math.max(0.05, jT - S.walkT))) : 0;
+    const target = L >= S.walkT ? WALK * (has('speed') ? 1.4 : 1) * (0.3 + 0.7 * Math.min(1, (L - S.walkT) / Math.max(0.05, jT - S.walkT))) : 0;
     duck.vx += (target - duck.vx) * Math.min(1, dt * (ice ? (target ? 2.4 : 1.1) : 10));
     if (Math.abs(duck.vx) > 5) duck.step += dt * duck.vx * 0.09;
     if (L >= jT && loudOK && duck.cooldown <= 0) {
@@ -704,7 +834,7 @@ function update(dt) {
       dust(duck.x, duck.y, 6);
     }
     const p = platAt(duck.x);
-    if (duck.ground && (!p || p.top > duck.y + 6)) { duck.ground = false; duck.on = null; duck.vy = 0; duck.coyote = 0.16; }
+    if (duck.ground && (!p || p.top > duck.y + 6)) { duck.ground = false; duck.on = null; duck.vy = 0; duck.coyote = D().coyote; }
   } else {
     if (duck.coyote > 0) {
       duck.coyote -= dt;
@@ -716,7 +846,7 @@ function update(dt) {
       const v = jv(L);
       if (L >= jT && v > duck.launchV) { duck.vy -= (v - duck.launchV); duck.launchV = v; }
     }
-    duck.vy += G * (fly ? 0.62 : 1) * dt;
+    duck.vy += G * (fly ? 0.62 : has('float') ? 0.68 : 1) * dt;
   }
 
   // horizontal move with wall check (logs are thin, ground goes down to the water)
@@ -732,7 +862,7 @@ function update(dt) {
     const ny = duck.y + duck.vy * dt;
     if (duck.vy > 0) {
       for (const p of plats) {
-        if (duck.x + HALF > p.x && duck.x - HALF < p.x + p.w && duck.y <= p.top + 6 && ny >= p.top) {
+        if (duck.x + HALF * D().land > p.x && duck.x - HALF * D().land < p.x + p.w && duck.y <= p.top + 6 && ny >= p.top) {
           duck.y = p.top; duck.vy = 0; duck.ground = true; duck.on = p; duck.cooldown = 0.22; duck.vx = Math.min(duck.vx, ice ? AIR * 0.85 : WALK);
           if (!p.log) duck.check = Math.max(duck.check, p.x + 20);
           duck.sq = 0.8; dust(duck.x, duck.y, 5);
@@ -747,15 +877,17 @@ function update(dt) {
   }
   }
   game.maxX = Math.max(game.maxX, duck.x);
+  if (duck.ground && duck.on && duck.on.cp && !duck.on.cpHit) { duck.on.cpHit = true; duck.check = duck.on.x + 40; play('coin'); banner = { text: 'Checkpoint', sub: 'If you fall, you start again here', t: 1.4, c: '#8fe36a' }; }
 
   // coins
   for (const c of crumbs) if (!c.got) {
     const dx = duck.x - c.x, dy = duck.y - 26 - c.y, dist = Math.hypot(dx, dy);
-    if (dist < 95 && (c.v === 1 || dist < 60)) { const pull = Math.min(1, dt * (5 - dist / 30)); c.x += dx * pull; c.y += dy * pull; }
+    const mg = has('magnet') ? Math.max(220, D().mag * 3) : D().mag;
+    if (dist < mg && (c.v === 1 || dist < mg * 0.6 || has('magnet'))) { const pull = Math.min(1, dt * (5 - dist / 30)); c.x += dx * pull; c.y += dy * pull; }
   }
-  for (const c of crumbs) if (!c.got && Math.abs(c.x - duck.x) < 34 && Math.abs(c.y - (duck.y - 24)) < 40) {
+  for (const c of crumbs) if (!c.got && Math.abs(c.x - duck.x) < D().coinR && Math.abs(c.y - (duck.y - 24)) < D().coinR + 6) {
     c.got = true; game.coins += c.v; game.pts += c.v * 10; hud(); play(c.v > 1 ? 'big' : 'coin');
-    if (!game.shield && game.form === 'duck') { game.shield = true; flashT = 0.2; ring(duck.x, duck.y - 28, '#9fe0ff'); }
+    if (D().shield && !game.shield && game.form === 'duck') { game.shield = true; flashT = 0.2; ring(duck.x, duck.y - 28, '#9fe0ff'); }
     game.heroCoins += c.v; checkLadder(); hudPow();
     for (let i = 0; i < (c.v > 1 ? 18 : 8); i++) parts.push({ x: c.x, y: c.y, vx: (Math.random() - .5) * 180, vy: -Math.random() * 180, life: .6, g: 400, c: '#ffd23f', r: 3 });
   }
@@ -774,12 +906,12 @@ function update(dt) {
     c.off += c.dir * c.sp * dt;
     if (c.off < 0) { c.off = 0; c.dir = 1; } if (c.off > c.p.w - 60) { c.off = c.p.w - 60; c.dir = -1; }
     const cx = c.p.x + 30 + c.off, cy = c.p.top;
-    if (game.form === 'ninja' || game.form === 'rocket') {
-      if (Math.abs(duck.x - cx) < 30 && duck.y > cy - 40 && duck.y < cy + 6) { c.dead = 0.01; game.pts += 20; hud(); play('stomp'); burst(cx, cy - 10, 10, '#ffffff'); }
+    if (!has('burn') && (has('flip') || has('giant') || game.dragon > 0)) {
+      if (Math.abs(duck.x - cx) < 30 * (FORMS[game.form].scale || 1) && duck.y > cy - 40 && duck.y < cy + 6) { c.dead = 0.01; game.pts += 20; hud(); play('stomp'); burst(cx, cy - 10, 10, '#ffffff'); }
       continue;
     }
-    if (game.dragon > 0) {
-      if (cx > duck.x - 20 && cx < duck.x + 110 && Math.abs(duck.y - cy) < 90) { c.dead = 0.01; game.pts += 20; hud(); play('stomp'); burst(cx, cy - 10, 18); }
+    if (has('burn')) {
+      if (cx > duck.x - 20 && cx < duck.x + 110 * (FORMS[game.form].scale || 1) && Math.abs(duck.y - cy) < 90) { c.dead = 0.01; game.pts += 20; hud(); play('stomp'); burst(cx, cy - 10, 18); }
       continue;
     }
     if (Math.abs(duck.x - cx) < 22 && duck.y > cy - 26 && duck.y < cy + 4) {
@@ -791,14 +923,15 @@ function update(dt) {
   // fish leap out of the water
   for (const f of fish) {
     const u = ((lt + f.phase) % f.period) / 1.9;
-    f.on = u < 1 && lt > f.until; f.y = WATER - 95 * Math.sin(Math.PI * Math.min(1, u)); f.up = u < 0.5;
-    if (f.on && Math.hypot(duck.x - f.x, duck.y - 22 - f.y) < 46) {
+    f.on = u < 1 && lt > f.until; f.y = WATER - D().fishH * Math.sin(Math.PI * Math.min(1, u)); f.up = u < 0.5;
+    if (f.on && Math.hypot(duck.x - f.x, duck.y - 22 - f.y) < D().fishR) {
       f.until = lt + 2; game.pts += 30; hud(); burst(f.x, f.y, 12, '#9ff3e6');
       startDragon();
     }
   }
 
   // water
+  if (duck.y > WATER - 2 && has('water') && duck.vy > 0) { duck.y = WATER - 2; duck.vy = -860; duck.vx = AIR; duck.ground = false; duck.on = null; duck.boost = 0; ring(duck.x, WATER, '#ffffff'); play('pop'); }
   if (duck.y > WATER + 6 && game.dragon <= 0) { if (hurt('water') !== false) return; }
 
   // finish
@@ -1019,16 +1152,21 @@ function draw() {
   if (game.mode !== 'dead' && game.feather > 0) glow(duck.x, duck.y - 28, 50, 'rgba(255,220,90,.4)');
   const blink = duck.inv > 0 && game.mode === 'play' && game.dragon <= 0 && Math.floor(t * 12) % 2;
   if (game.mode !== 'dead' && !blink) {
-    if (game.form === 'phoenix') drawPhoenix(duck.x, duck.y, duck);
-    else if (game.form === 'rocket') drawRocket(duck.x, duck.y, duck);
-    else { drawDuck(duck.x, duck.y, duck); if (game.form === 'ninja') drawNinjaGear(duck.x, duck.y, duck); }
+    const F = FORMS[game.form], sc = (F && F.scale) || 1;
+    ctx.save(); ctx.translate(duck.x, duck.y); ctx.scale(sc, sc);
+    if (!F) drawDuck(0, 0, duck);
+    else if (F.sprite === 'phoenix') drawPhoenix(0, 0, duck);
+    else if (F.sprite === 'rocket') drawRocket(0, 0, duck);
+    else if (F.sprite === 'dragon') drawDragon(0, 0, duck, F.dpal);
+    else { if (F.acc === 'cloud') drawCloudSeat(); drawDuck(0, 0, Object.assign({}, duck, { pal: F.pal, acc: F.acc })); }
+    ctx.restore();
   }
   if (game.mode !== 'dead' && game.shield && game.dragon <= 0) {
     const bg = ctx.createRadialGradient(duck.x - 10, duck.y - 40, 4, duck.x, duck.y - 28, 36);
     bg.addColorStop(0, 'rgba(255,255,255,.35)'); bg.addColorStop(.7, 'rgba(140,215,255,.12)'); bg.addColorStop(1, 'rgba(140,215,255,.55)');
     ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(duck.x, duck.y - 28, 36 + Math.sin(t * 4) * 1.5, 0, 7); ctx.fill();
   }
-  const timer = game.form !== 'duck' ? [(game.form === 'ninja' ? game.formT : game.dragon) / FORMS[game.form].time, FORMS[game.form].color, game.form === 'ninja' ? 80 : 96] : game.feather > 0 ? [game.feather / 10, '#ffb000', 78] : null;
+  const timer = game.form !== 'duck' ? [(has('fly') ? game.dragon : game.formT) / FORMS[game.form].time, FORMS[game.form].color, 80 * (FORMS[game.form].scale || 1) + (has('fly') ? 16 : 0)] : game.feather > 0 ? [game.feather / 10, '#ffb000', 78] : null;
   if (timer && game.mode !== 'dead') {
     ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(duck.x, duck.y - timer[2], 9, 0, 7); ctx.stroke();
     ctx.strokeStyle = timer[1]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(duck.x, duck.y - timer[2], 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, timer[0])); ctx.stroke();
@@ -1062,7 +1200,9 @@ function draw() {
     ctx.font = '800 44px "Baloo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(banner.text, 0, 0);
     const bgr = ctx.createLinearGradient(0, -22, 0, 22); bgr.addColorStop(0, '#ffffff'); bgr.addColorStop(1, banner.c);
-    ctx.fillStyle = bgr; ctx.fillText(banner.text, 0, 0); ctx.restore();
+    ctx.fillStyle = bgr; ctx.fillText(banner.text, 0, 0);
+    if (banner.sub) { ctx.font = '700 20px "Baloo 2", system-ui, sans-serif'; ctx.lineWidth = 5; ctx.strokeText(banner.sub, 0, 36); ctx.fillStyle = '#fff'; ctx.fillText(banner.sub, 0, 36); }
+    ctx.restore();
   }
   if (flashT > 0) { ctx.fillStyle = 'rgba(255,245,220,' + (flashT * 2.2).toFixed(3) + ')'; ctx.fillRect(0, -oy - 1, W, H + oy + 2); }
 }
@@ -1160,20 +1300,21 @@ function drawDuck(x, y, d) {
   ctx.fillStyle = '#e9a800'; ctx.beginPath(); ctx.moveTo(-16, -22); ctx.quadraticCurveTo(-26, -30, -28, -36); ctx.quadraticCurveTo(-20, -32, -14, -30); ctx.fill();
   // body
   const bg = ctx.createRadialGradient(-4, -30, 3, 0, -22, 24);
-  bg.addColorStop(0, '#fff3b0'); bg.addColorStop(.55, '#ffc928'); bg.addColorStop(1, '#d99400');
+  const C = d.pal || ['#fff3b0', '#ffc928', '#d99400'];
+  bg.addColorStop(0, C[0]); bg.addColorStop(.55, C[1]); bg.addColorStop(1, C[2]);
   ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, -22, 19.5, 13.5, 0, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,240,180,.7)'; ctx.beginPath(); ctx.ellipse(5, -17, 10, 6, 0, 0, 7); ctx.fill();
   // wing with feather lines
   const flap = air ? Math.sin(t * 30) * .6 - .5 : Math.sin(t * 2) * .05;
   ctx.save(); ctx.translate(-4, -24); ctx.rotate(flap);
-  const wg = ctx.createLinearGradient(-12, -6, 10, 6); wg.addColorStop(0, '#f5b800'); wg.addColorStop(1, '#cf8a00');
+  const wg = ctx.createLinearGradient(-12, -6, 10, 6); wg.addColorStop(0, C[1]); wg.addColorStop(1, C[2]);
   ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(-2, 0, 11.5, 6.8, -.25, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(150,90,0,.45)'; ctx.lineWidth = 1;
   for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-8 + k * 4, 3); ctx.quadraticCurveTo(-3 + k * 4, 0, 2 + k * 4, 3); ctx.stroke(); }
   ctx.restore();
   // head
   const hg = ctx.createRadialGradient(9, -44, 2, 12, -39, 13);
-  hg.addColorStop(0, '#fff3b0'); hg.addColorStop(.6, '#ffc928'); hg.addColorStop(1, '#dc9a00');
+  hg.addColorStop(0, C[0]); hg.addColorStop(.6, C[1]); hg.addColorStop(1, C[2]);
   ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(12, -39, 11.5, 0, 7); ctx.fill();
   ctx.fillStyle = '#ffb84a'; ctx.beginPath(); ctx.moveTo(8, -49); ctx.quadraticCurveTo(9, -57, 14, -54); ctx.quadraticCurveTo(12, -51, 13, -49); ctx.fill();
   // beak
@@ -1188,8 +1329,32 @@ function drawDuck(x, y, d) {
   ctx.fillStyle = '#1a1a28'; ctx.beginPath(); ctx.arc(15.8, -41.6, 2.6, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(16.8, -42.8, 1, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,120,110,.4)'; ctx.beginPath(); ctx.ellipse(11.5, -34.5, 3.6, 2.1, 0, 0, 7); ctx.fill();
+  if (d.acc && ACC[d.acc]) ACC[d.acc](d);
   ctx.restore();
 }
+const ACC = {
+  mask() { ctx.fillStyle = '#1d1d2b'; ctx.beginPath(); ctx.ellipse(12, -42, 12.5, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(16, -42, 3.4, 2.4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#1a1a28'; ctx.beginPath(); ctx.arc(16.6, -42, 1.6, 0, 7); ctx.fill(); band('#e8233f'); },
+  goggles() { ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(2, -45); ctx.lineTo(23, -45); ctx.stroke(); lens(16, -44, '#ffe27a'); },
+  bubble() { const g = ctx.createRadialGradient(8, -46, 2, 12, -39, 18); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.8, 'rgba(160,220,255,.15)'); g.addColorStop(1, 'rgba(160,220,255,.6)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(12, -40, 17, 0, 7); ctx.fill(); },
+  magnet() { ctx.strokeStyle = '#d61f1f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(12, -55, 7, Math.PI, 0); ctx.stroke(); ctx.fillStyle = '#ddd'; ctx.fillRect(3, -56, 5, 4); ctx.fillRect(16, -56, 5, 4); },
+  icecrown() { ctx.fillStyle = 'rgba(210,245,255,.95)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(4 + k * 5, -48); ctx.lineTo(6.5 + k * 5, -58 - (k % 2) * 4); ctx.lineTo(9 + k * 5, -48); ctx.fill(); } },
+  leaf() { ctx.fillStyle = '#3f9a2a'; ctx.beginPath(); ctx.ellipse(12, -53, 9, 3.5, -.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#2a6a1a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(5, -49); ctx.lineTo(19, -57); ctx.stroke(); },
+  bolt() { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(10, -64); ctx.lineTo(4, -52); ctx.lineTo(10, -52); ctx.lineTo(6, -44); ctx.lineTo(16, -56); ctx.lineTo(10, -56); ctx.closePath(); ctx.fill(); if (Math.random() < .3) glow(10, -54, 14, 'rgba(255,240,120,.7)'); },
+  hood() { ctx.fillStyle = 'rgba(30,20,50,.85)'; ctx.beginPath(); ctx.arc(11, -40, 13.5, Math.PI * 1.05, Math.PI * 2.05); ctx.lineTo(-4, -30); ctx.fill(); ctx.fillStyle = '#c8b0ff'; ctx.beginPath(); ctx.arc(15.8, -41.6, 1.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; },
+  helmet() { const g = ctx.createLinearGradient(0, -54, 0, -38); g.addColorStop(0, '#f4f7fb'); g.addColorStop(1, '#8a96a6'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(12, -41, 13, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#4a5260'; ctx.fillRect(8, -44, 16, 3); ctx.fillStyle = '#e8233f'; ctx.beginPath(); ctx.moveTo(10, -54); ctx.quadraticCurveTo(0, -62, -6, -52); ctx.quadraticCurveTo(2, -56, 10, -50); ctx.fill(); },
+  pirate() { ctx.fillStyle = '#1d1d24'; ctx.beginPath(); ctx.moveTo(-2, -48); ctx.quadraticCurveTo(12, -62, 26, -48); ctx.quadraticCurveTo(12, -52, -2, -48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(12, -53, 2, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(16, -42, 3.8, 0, 7); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(4, -48); ctx.lineTo(22, -38); ctx.stroke(); },
+  wizard() { ctx.fillStyle = '#2a3fa8'; ctx.beginPath(); ctx.moveTo(1, -47); ctx.lineTo(10, -74); ctx.lineTo(24, -47); ctx.fill(); ctx.fillStyle = '#ffd23f'; for (const [a, b] of [[10, -58], [15, -52], [8, -51]]) { ctx.beginPath(); ctx.arc(a, b, 1.6, 0, 7); ctx.fill(); } ctx.fillStyle = '#1f2f80'; ctx.fillRect(-1, -49, 27, 3); },
+  cloud() {},
+  topknot() { ctx.fillStyle = '#1d1d24'; ctx.beginPath(); ctx.ellipse(9, -52, 4, 5, 0, 0, 7); ctx.fill(); band('#ffffff'); },
+  astro() { ACC.bubble(); ctx.strokeStyle = '#9aa8bc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(14, -56); ctx.lineTo(18, -66); ctx.stroke(); ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(18, -67, 2.6, 0, 7); ctx.fill(); },
+  crystal() { ctx.fillStyle = 'rgba(140,250,255,.9)'; ctx.beginPath(); ctx.moveTo(6, -49); ctx.lineTo(9, -60); ctx.lineTo(13, -52); ctx.lineTo(17, -63); ctx.lineTo(20, -49); ctx.fill(); glow(13, -56, 12, 'rgba(180,255,255,.5)'); },
+  bigwings() { for (const s of [-1, 1]) { ctx.save(); ctx.translate(-4, -26); ctx.rotate(-.6 + Math.sin(t * 14) * .6 * s); ctx.fillStyle = s > 0 ? '#c8904a' : '#a8743a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-20, -30, -44, -20); ctx.quadraticCurveTo(-30, -10, -40, -2); ctx.quadraticCurveTo(-20, 2, 0, 0); ctx.fill(); ctx.restore(); } },
+  flames() { for (let k = 0; k < 3; k++) { const h = 10 + Math.random() * 8; const g = ctx.createLinearGradient(0, -48, 0, -48 - h); g.addColorStop(0, '#ff4d1a'); g.addColorStop(1, 'rgba(255,220,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(4 + k * 6, -48); ctx.quadraticCurveTo(7 + k * 6, -48 - h, 10 + k * 6, -48); ctx.fill(); } },
+  crown() { const g = ctx.createLinearGradient(0, -60, 0, -47); g.addColorStop(0, '#fff3a0'); g.addColorStop(1, '#c89400'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(3, -47); ctx.lineTo(3, -57); ctx.lineTo(8, -51); ctx.lineTo(12, -60); ctx.lineTo(16, -51); ctx.lineTo(21, -57); ctx.lineTo(21, -47); ctx.fill(); ctx.fillStyle = '#e8233f'; ctx.beginPath(); ctx.arc(12, -50, 1.8, 0, 7); ctx.fill(); }
+};
+function band(c) { ctx.fillStyle = c; ctx.fillRect(0, -49, 24, 4); const w = Math.sin(t * 18) * 4; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(1, -47); ctx.quadraticCurveTo(-10, -50 + w, -20, -46 - w); ctx.stroke(); ctx.beginPath(); ctx.moveTo(1, -46); ctx.quadraticCurveTo(-8, -42 - w, -17, -38 + w); ctx.stroke(); }
+function lens(x, y, c) { const g = ctx.createRadialGradient(x, y, 1, x + 1, y + 1, 6); g.addColorStop(0, '#ffffff'); g.addColorStop(1, c); ctx.fillStyle = g; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
+function drawCloudSeat() { for (const [a, b, r] of [[-14, 4, 12], [0, 6, 15], [16, 4, 12], [6, -2, 10]]) { const g = ctx.createRadialGradient(a, b - 3, 2, a, b, r); g.addColorStop(0, '#ffffff'); g.addColorStop(1, 'rgba(220,230,250,.6)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); } }
 function drawNinjaGear(x, y, d) {
   ctx.save(); ctx.translate(x, y - (d.ground ? Math.abs(Math.sin(d.step)) * 1.6 : 0));
   ctx.fillStyle = '#1d1d2b'; ctx.beginPath(); ctx.ellipse(12, -42, 12.5, 5, 0, 0, 7); ctx.fill();
@@ -1256,43 +1421,44 @@ function drawPhoenix(x, y, d) {
   ctx.fillStyle = '#2a0a05'; ctx.beginPath(); ctx.arc(25, -42, 2.2, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(25.8, -42.8, .8, 0, 7); ctx.fill();
   ctx.restore();
-  if (Math.random() < .5) parts.push({ x: x - 30 + (Math.random() - .5) * 20, y: y - 30 + (Math.random() - .5) * 20, vx: -40 - Math.random() * 40, vy: -20 - Math.random() * 30, life: .5, g: -60, c: ['#ffe680', '#ff8a1f', '#ff4d1a'][Math.random() * 3 | 0], r: 2 + Math.random() * 3, glow: 1 });
+  if (Math.random() < .5) parts.push({ x: duck.x - 30 + (Math.random() - .5) * 20, y: duck.y - 30 + (Math.random() - .5) * 20, vx: -40 - Math.random() * 40, vy: -20 - Math.random() * 30, life: .5, g: -60, c: ['#ffe680', '#ff8a1f', '#ff4d1a'][Math.random() * 3 | 0], r: 2 + Math.random() * 3, glow: 1 });
 }
-function drawDragon(x, y, d) {
+function drawDragon(x, y, d, dp) {
+  const K = dp || ['#8fe3a4', '#3fa566', '#1f5e3a', '#f2d27a', '#7a1f2b', '#b3372f', '#eadfc7'];
   ctx.save(); ctx.translate(x, y - 16);
   const flap = Math.sin(d.step * 1.4);
   glow(0, -28, 70, 'rgba(255,140,40,.22)');
   // far wing
-  wing(-4, -40, flap, '#7a1f2b', '#b3372f', -1);
+  wing(-4, -40, flap, K[4], K[5], -1);
   // tail
-  const tg = ctx.createLinearGradient(-60, 0, 0, 0); tg.addColorStop(0, '#2e7d4f'); tg.addColorStop(1, '#3fa566');
+  const tg = ctx.createLinearGradient(-60, 0, 0, 0); tg.addColorStop(0, K[1]); tg.addColorStop(1, K[1]);
   ctx.strokeStyle = tg; ctx.lineWidth = 9; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-14, -22); ctx.bezierCurveTo(-36, -18, -44, -4 + flap * 4, -62, -12 + flap * 6); ctx.stroke();
-  ctx.fillStyle = '#b3372f'; ctx.beginPath(); ctx.moveTo(-62, -12 + flap * 6); ctx.lineTo(-76, -20 + flap * 6); ctx.lineTo(-70, -6 + flap * 6); ctx.fill();
+  ctx.fillStyle = K[5]; ctx.beginPath(); ctx.moveTo(-62, -12 + flap * 6); ctx.lineTo(-76, -20 + flap * 6); ctx.lineTo(-70, -6 + flap * 6); ctx.fill();
   // body
   const bg = ctx.createRadialGradient(-2, -36, 3, 0, -26, 30);
-  bg.addColorStop(0, '#8fe3a4'); bg.addColorStop(.5, '#3fa566'); bg.addColorStop(1, '#1f5e3a');
+  bg.addColorStop(0, K[0]); bg.addColorStop(.5, K[1]); bg.addColorStop(1, K[2]);
   ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, -26, 24, 15, -.1, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f2d27a'; ctx.beginPath(); ctx.ellipse(4, -19, 15, 6.5, -.1, 0, 7); ctx.fill();
+  ctx.fillStyle = K[3]; ctx.beginPath(); ctx.ellipse(4, -19, 15, 6.5, -.1, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(160,110,30,.5)'; ctx.lineWidth = 1; for (let k = -8; k <= 14; k += 5) { ctx.beginPath(); ctx.moveTo(k, -24); ctx.lineTo(k + 2, -14); ctx.stroke(); }
   // back spikes
-  ctx.fillStyle = '#b3372f'; for (let k = -16; k <= 10; k += 7) { ctx.beginPath(); ctx.moveTo(k - 3, -39 + Math.abs(k) * .1); ctx.lineTo(k, -47); ctx.lineTo(k + 3, -39); ctx.fill(); }
+  ctx.fillStyle = K[5]; for (let k = -16; k <= 10; k += 7) { ctx.beginPath(); ctx.moveTo(k - 3, -39 + Math.abs(k) * .1); ctx.lineTo(k, -47); ctx.lineTo(k + 3, -39); ctx.fill(); }
   // legs
-  ctx.fillStyle = '#2e7d4f'; for (const lx of [-8, 8]) { ctx.beginPath(); ctx.ellipse(lx, -12, 4, 7, .3, 0, 7); ctx.fill(); ctx.fillStyle = '#eee'; ctx.beginPath(); ctx.moveTo(lx + 2, -6); ctx.lineTo(lx + 6, -4); ctx.lineTo(lx + 2, -3); ctx.fill(); ctx.fillStyle = '#2e7d4f'; }
+  ctx.fillStyle = K[1]; for (const lx of [-8, 8]) { ctx.beginPath(); ctx.ellipse(lx, -12, 4, 7, .3, 0, 7); ctx.fill(); ctx.fillStyle = '#eee'; ctx.beginPath(); ctx.moveTo(lx + 2, -6); ctx.lineTo(lx + 6, -4); ctx.lineTo(lx + 2, -3); ctx.fill(); ctx.fillStyle = K[1]; }
   // neck and head
-  ctx.strokeStyle = '#3fa566'; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(14, -32); ctx.quadraticCurveTo(24, -44, 28, -52); ctx.stroke();
+  ctx.strokeStyle = K[1]; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(14, -32); ctx.quadraticCurveTo(24, -44, 28, -52); ctx.stroke();
   const hg = ctx.createRadialGradient(30, -60, 2, 33, -55, 15);
-  hg.addColorStop(0, '#9be8ae'); hg.addColorStop(.6, '#3fa566'); hg.addColorStop(1, '#1f5e3a');
+  hg.addColorStop(0, K[0]); hg.addColorStop(.6, K[1]); hg.addColorStop(1, K[2]);
   ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(34, -56, 13, 9.5, .15, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.ellipse(45, -52, 9, 6, .2, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f2d27a'; ctx.beginPath(); ctx.ellipse(44, -48, 8, 3, .2, 0, 7); ctx.fill();
-  ctx.fillStyle = '#eadfc7'; for (const [hx, hy] of [[26, -64], [32, -66]]) { ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - 9, hy - 10); ctx.lineTo(hx + 3, hy + 1); ctx.fill(); }
+  ctx.fillStyle = K[3]; ctx.beginPath(); ctx.ellipse(44, -48, 8, 3, .2, 0, 7); ctx.fill();
+  ctx.fillStyle = K[6]; for (const [hx, hy] of [[26, -64], [32, -66]]) { ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - 9, hy - 10); ctx.lineTo(hx + 3, hy + 1); ctx.fill(); }
   ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(51, -54, 1.2, 0, 7); ctx.fill();
   glow(38, -59, 6, 'rgba(255,220,80,.9)');
   ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(38, -59, 3, 2.4, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(38.6, -59, 1, 2.2, 0, 0, 7); ctx.fill();
   // near wing
-  wing(0, -38, flap, '#a1282f', '#e0523d', 1);
+  wing(0, -38, flap, K[4], K[5], 1);
   ctx.restore();
 }
 function wing(x, y, flap, c1, c2, side) {
@@ -1318,7 +1484,7 @@ function start(data) {
   if (data && typeof data.level === 'number' && data.level >= 0 && data.level < LEVELS.length) game.level = data.level;
   if (data && typeof data.coins === 'number') { game.coins = game.bankedCoins = data.coins; }
   if (data && typeof data.banked === 'number') game.banked = data.banked;
-  buildLevel(game.level); resetDuck(60); hud();
+  buildLevel(game.level); resetDuck(60); hud(); gallery();
   if (game.level > 0) showOverlay('Welcome back', 'Carry on with level ' + (game.level + 1) + ': ' + LEVELS[game.level].name + '.', 'Continue with microphone', 'Continue with buttons');
   resize();
   requestAnimationFrame(frame);

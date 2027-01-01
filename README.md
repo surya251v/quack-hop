@@ -5,7 +5,9 @@ A voice-controlled duck game for the browser. Talk softly to make the duck walk,
 - Eight levels with water gaps, raised steps, moving logs, crabs, leaping fish, slippery ice and dark night stages
 - Power-ups: a golden feather (ten seconds of easy high jumps) and a shield (saves you from one splash)
 - Coins (the big ones float high, so you need a loud quack), a score and a saved best score
-- A hero ladder: collect coins to turn the duck into a Ninja duck (3), a Rocket duck (7) and a Fire phoenix (12); catch a fish to jump to the next hero
+- 26 original heroes with their own powers, unlocked as you collect coins, up to four mighty dragons; catch a fish to jump to the next hero
+- Easy, Normal and Hard, with long levels and checkpoints
+- Motion mode: hold your phone and walk on the spot or jump for real
 - A three-step voice check (quiet, soft, loud) tunes walking and jumping to your own voice
 - Works with a microphone, or with on-screen Walk and Jump buttons and the keyboard
 - Full-screen button, and landscape play on phones
