@@ -7,7 +7,7 @@ A voice-controlled duck game for the browser. Talk softly to make the duck walk,
 - Coins (the big ones float high, so you need a loud quack), a score and a saved best score
 - 26 original heroes with their own powers, unlocked as you collect coins, up to four mighty dragons; catch a fish to jump to the next hero
 - Easy, Normal and Hard, with long levels and checkpoints
-- Motion mode: hold your phone and walk on the spot or jump for real
+- Motion mode: hold your phone and walk on the spot or jump for real, with a step counter and a victory tune every 100 steps
 - A three-step voice check (quiet, soft, loud) tunes walking and jumping to your own voice
 - Works with a microphone, or with on-screen Walk and Jump buttons and the keyboard
 - Full-screen button, and landscape play on phones

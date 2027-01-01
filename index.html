@@ -179,7 +179,7 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
     <h3>How to play</h3>
     <ul class="how">
       <li>Three ways to play: your voice, your body with Start with motion, or the buttons.</li>
-      <li>Motion: hold your phone and walk on the spot to make the duck walk, and jump for real to make it jump (a bigger jump gives a higher jump). Stand still and the duck waits. Hold the phone firmly and play in a clear space. Motion works on the GitHub link in a phone browser.</li>
+      <li>Motion: hold your phone and walk on the spot to make the duck walk, and jump for real to make it jump (a bigger jump gives a higher jump). Stand still and the duck waits. Hold the phone firmly and play in a clear space. Motion works on the GitHub link in a phone browser. Every 100 steps you get a little victory tune (motion mode only, so it never mixes with your voice).</li>
       <li>Voice, silence: the duck stands still.</li>
       <li>Soft talking or humming: it walks forward.</li>
       <li>A loud "quack!": it jumps, and a louder sound means a higher, longer jump.</li>
@@ -343,6 +343,20 @@ function play(name) {
   try { SFX[name][1](); } catch (e) { return; }
   micHoldUntil = Math.max(micHoldUntil, performance.now() + SFX[name][0] * 1000 + 120);
 }
+// an original little victory tune, only in motion mode so it never confuses the microphone
+function victoryTune() {
+  if (muted || !sctx || micOn) return;
+  const mel = [[523, .18], [659, .18], [784, .18], [1047, .36], [988, .18], [880, .18], [784, .36], [880, .18], [988, .18], [1047, .18], [1175, .18], [1319, .6]];
+  let at = 0;
+  for (const [f, d] of mel) { tone('triangle', f, f, d * .95, 0.16, at); tone('sine', f / 2, f / 2, d * .9, 0.08, at); at += d; }
+  [262, 330, 392, 523].forEach((f, i) => tone('sine', f, f, 0.5, 0.06, at + i * 0.02));
+}
+function stepParty(n) {
+  victoryTune();
+  banner = { text: n + ' steps!', sub: 'Keep walking for the next tune', t: 2.6, c: '#ffcf33' };
+  flashT = 0.2;
+  for (let i = 0; i < 60; i++) parts.push({ x: duck.x + (Math.random() - .5) * 300, y: duck.y - 220 - Math.random() * 80, vx: (Math.random() - .5) * 90, vy: 20 + Math.random() * 40, life: 2.2, g: 90, c: ['#ff7a1a', '#ffc928', '#5cbf4a', '#ff5c8a', '#4fb0ff'][i % 5], r: 3 });
+}
 function soundLabel() { $('btnSnd').textContent = muted ? 'Sound off' : 'Sound on'; $('btnSnd').setAttribute('aria-pressed', String(!muted)); }
 
 // ---------- sound level ----------
@@ -454,13 +468,13 @@ async function calibrate() {
 
 // ---------- motion control: walk in place to walk, jump for real to jump ----------
 let motionOn = false;
-const mot = { count: 0, steps: [], buf: [], fall: 0, jumpAt: 0, until: 0, state: 'still' };
+const mot = { count: 0, total: 0, nextTune: 100, steps: [], buf: [], fall: 0, jumpAt: 0, until: 0, state: 'still' };
 function onMotion(e) {
   const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
   const m = Math.hypot(a.x, a.y, a.z), now = performance.now();
   mot.count++;
   mot.buf.push([now, m]); while (mot.buf.length && now - mot.buf[0][0] > 500) mot.buf.shift();
-  if (m > 12 && now - (mot.steps[mot.steps.length - 1] || 0) > 280) mot.steps.push(now);
+  if (m > 12 && now - (mot.steps[mot.steps.length - 1] || 0) > 280 && now > mot.until) { mot.steps.push(now); mot.total++; }
   mot.steps = mot.steps.filter(x => now - x < 1300);
   mot.fall = m < 4.5 ? mot.fall + 1 : 0;
   if ((mot.fall >= 5 || m > 25) && now - mot.jumpAt > 750) {
@@ -526,6 +540,7 @@ $('btnMotion').addEventListener('click', async () => {
   if (game.mode !== 'menu' && game.mode !== 'over' && game.mode !== 'won') return;
   const ok = motionOn || await startMotion();
   if (!ok) return;
+  if (micOn) stopMic();
   $('hMot').hidden = false; $('pads').hidden = true;
   banner = { text: 'Motion control on', sub: 'Hold the phone firmly and play in a clear space', t: 2.6, c: '#8fe36a' };
   if (game.mode === 'won') startLevel(0, true); else startLevel(game.level);
@@ -771,7 +786,11 @@ function update(dt) {
   const L = level();
   peak = Math.max(L, peak - dt * 0.6);
   meter(L);
-  if (motionOn) { const ms = motionState(); if (ms !== mot.state) { mot.state = ms; $('hMot').textContent = 'Motion: ' + ms; } }
+  if (motionOn) {
+    const ms = motionState(), label = 'Motion: ' + ms + ' · ' + mot.total + ' steps';
+    if (label !== mot.label) { mot.label = label; $('hMot').textContent = label; }
+    if (mot.total >= mot.nextTune) { stepParty(mot.nextTune); mot.nextTune += 100; }
+  }
   $('padCharge').style.width = (virt.charging ? virt.charge * 100 : 0) + '%';
 
   flashT = Math.max(0, flashT - dt);
