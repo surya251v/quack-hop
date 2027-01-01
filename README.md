@@ -8,3 +8,7 @@ A voice-controlled duck game for the browser. Talk softly to make the duck walk,
 - Full-screen button, and landscape play on phones
 
 Open `index.html` in a browser served over https (for example GitHub Pages) and allow the microphone.
+
+## Home screen icon
+
+Open the game's link in Safari on iPhone or iPad, tap Share, then Add to Home Screen. On Android, open it in Chrome and choose Add to Home screen or Install app. The icon opens the game full screen.

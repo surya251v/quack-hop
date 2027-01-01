@@ -1,0 +1,16 @@
+{
+  "name": "Quack Hop",
+  "short_name": "Quack Hop",
+  "description": "A voice-controlled duck game: talk softly to walk, get louder to jump higher.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#8fd6ff",
+  "theme_color": "#145a78",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
