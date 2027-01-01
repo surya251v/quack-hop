@@ -68,7 +68,16 @@ canvas{display:block;width:100%;height:100%}
   .card h2{font-size:clamp(22px,6vh,30px)}
   .card>p{font-size:14px}
 }
-@media(max-height:560px),(max-width:480px){.card{padding:10px 12px}.card img{width:52px;height:52px;border-radius:13px}.card h2{font-size:24px;margin-bottom:2px}.card p{font-size:14px;margin-bottom:6px;line-height:1.35}.card .row{gap:6px}.card button{min-height:40px;padding:4px 12px;font-size:15px}.diff{margin-bottom:6px}.diff button{min-width:64px}.hud{font-size:12px;gap:5px}.hud span{padding:2px 8px}.hud .steps{font-size:18px}.hud .mini{width:70px}.pads button{min-width:80px;min-height:54px}}
+@media(max-height:560px),(max-width:480px){.card{padding:10px 12px}.card img{width:52px;height:52px;border-radius:13px}.card h2{font-size:24px;margin-bottom:2px}.card p{font-size:14px;margin-bottom:6px;line-height:1.35}.card .row{gap:6px}.card button{min-height:40px;padding:4px 12px;font-size:15px}.diff{margin-bottom:6px}.diff button{min-width:64px}.hud{font-size:12px;gap:5px}.hud span{padding:2px 8px}.hud .steps{font-size:18px}.hud .vbtn{display:inline-flex;align-items:center;gap:6px}
+.hud .vbtn i{width:9px;height:9px;border-radius:50%;background:#9bb}
+.hud .vbtn.on i{background:#ff3b3b;box-shadow:0 0 0 3px rgba(255,60,60,.3)}
+.vp{position:absolute;z-index:55;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:min(420px,calc(100% - 16px));overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(8,24,44,.94);color:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.vp[hidden]{display:none}
+.vphead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.vphead button{min-height:36px;padding:2px 12px}
+.vp .panel{background:transparent;border:0;padding:0;color:#fff;--soft:#a9c4dc;--ink:#e6f3ff;--line:#25406e;--meter:#0b1a36}
+.vp .panel h3{font-size:16px}
+.hud .mini{width:70px}.pads button{min-width:80px;min-height:54px}}
 .card h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 6px;font-weight:800}
 .card p{margin:0 0 12px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -152,6 +161,7 @@ body.max .stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-r
     <span id="hPow" hidden></span>
     <span class="prog" aria-hidden="true"><i id="hProg"></i></span>
     <span class="mini" aria-hidden="true" title="Your voice"><i id="hVol"></i><b id="hW"></b><b id="hJ"></b></span>
+    <button class="fsb vbtn" id="btnVoice" aria-label="Voice settings"><i id="vDot"></i>Voice</button>
     <button class="fsb" id="btnSnd" aria-pressed="true">Sound on</button>
     <button class="fsb" id="btnFs" aria-label="Full screen">⛶ Full screen</button>
   </div>
@@ -160,6 +170,7 @@ body.max .stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-r
     <button class="jump" id="padJump" aria-label="Hold, then let go to jump">Jump<i id="padCharge"></i></button>
   </div>
   <div class="turn" id="turn" hidden>Turn your phone sideways to fill the screen ⟳</div>
+  <div class="vp" id="vpHost" hidden><div class="vphead"><b>Voice settings</b><button class="alt" id="vpClose">Close</button></div></div>
   <div class="overlay" id="ov">
     <div class="card" id="ovCard">
       <img src="apple-touch-icon.png" alt="">
@@ -185,8 +196,8 @@ body.max .stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-r
 </div>
 </div>
 
-<div class="controls">
-  <section class="panel">
+<div class="controls" id="controls">
+  <section class="panel" id="voicePanel">
     <h3>Your voice <span class="live" id="live"><i></i><span id="liveTxt">Microphone off</span></span></h3>
     <div class="meter" id="meter">
       <div class="fill" id="mFill"></div>
@@ -201,7 +212,7 @@ body.max .stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-r
     <input type="range" id="jt" min="30" max="90" step="1" value="60">
     <div class="row" style="justify-content:flex-start;margin-top:10px">
       <button class="alt" id="btnCal">Recalibrate to my voice</button>
-      <button class="alt" id="btnStop">Turn microphone off</button>
+      <button class="alt" id="btnStop">Turn microphone on</button>
     </div>
     <p class="note" id="calNote">The first time you start with the microphone, a short three-step check learns your quiet, soft and loud voice.</p>
   </section>
@@ -212,6 +223,7 @@ body.max .stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-r
   <section class="panel">
     <h3>How to play</h3>
     <ul class="how">
+      <li>Tap Voice on the game at any time to turn the microphone on or off, see your voice level, change sensitivity or recalibrate. The game pauses while it's open.</li>
       <li>Three ways to play: your voice, your body with Start with motion, or the buttons.</li>
       <li>Motion: hold your phone and walk on the spot to make the duck walk, and jump for real to make it jump (a bigger jump gives a higher jump). Stand still and the duck waits. Hold the phone firmly and play in a clear space. Motion works on the GitHub link in a phone browser. Every 100 steps you get a little victory tune (motion mode only, so it never mixes with your voice).</li>
       <li>Voice, silence: the duck stands still.</li>
@@ -333,7 +345,7 @@ function startLevel(i, fresh) {
   if (fresh) { game.banked = 0; game.bankedCoins = 0; }
   game.level = i; game.lives = D().lives; game.pts = 0; game.feather = 0; game.shield = false; game.dragon = 0; game.dragonExtra = 0; game.form = 'duck'; game.formT = 0; if (fresh) game.heroCoins = 0; game.maxX = 0; game.coins = game.bankedCoins;
   buildLevel(i); duck.check = 60; resetDuck(60); camX = 0; parts = [];
-  game.mode = 'play'; hideOverlay(); hud(); play('quack');
+  closeVP(); game.mode = 'play'; hideOverlay(); hud(); play('quack');
 }
 function platAt(x) { let best = null; for (const p of plats) if (x + HALF * D().land > p.x && x - HALF * D().land < p.x + p.w && (!best || p.top < best.top)) best = p; return best; }
 
@@ -449,6 +461,20 @@ function stopMic() {
 function setLive() {
   $('live').classList.toggle('on', micOn);
   $('liveTxt').textContent = micOn ? 'Listening' : 'Microphone off';
+  $('btnStop').textContent = micOn ? 'Turn microphone off' : 'Turn microphone on';
+  $('btnVoice').classList.toggle('on', micOn);
+}
+// voice settings over the game: the same panel moves into the game area and back
+let vpPrev = null;
+function openVP() {
+  if (!$('vpHost').hidden) return;
+  vpPrev = game.mode; if (game.mode === 'play') game.mode = 'paused';
+  $('vpHost').appendChild($('voicePanel')); $('vpHost').hidden = false;
+}
+function closeVP() {
+  if ($('vpHost').hidden) return;
+  $('controls').insertBefore($('voicePanel'), $('controls').firstChild); $('vpHost').hidden = true;
+  if (game.mode === 'paused') game.mode = vpPrev === 'play' ? 'play' : game.mode;
 }
 let calibrating = false;
 function listen(ms, onTick) {
@@ -588,6 +614,7 @@ $('btnPads').addEventListener('click', () => {
 $('btnSnd').addEventListener('click', () => { muted = !muted; store.set('muted', muted); sfxInit(); soundLabel(); if (!muted) play('coin'); });
 soundLabel();
 $('btnCal').addEventListener('click', async () => {
+  closeVP();
   if (game.mode === 'play') { game.mode = 'over'; showOverlay('Recalibrate', 'Tune the duck to your voice, then carry on.', 'Continue with microphone', 'Continue with buttons'); }
   await calibrate();
 });
@@ -607,7 +634,15 @@ function gallery() {
 function diffUI() { for (const b of $('diffRow').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.d === diff)); }
 $('diffRow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = b.dataset.d; store.set('diff', diff); diffUI(); gallery(); buildLevel(game.level); resetDuck(60); hud(); });
 diffUI();
-$('btnStop').addEventListener('click', stopMic);
+$('btnStop').addEventListener('click', async () => {
+  sfxInit();
+  if (micOn) { stopMic(); return; }
+  const ok = await startMic();
+  if (ok) { $('pads').hidden = true; if (!S.calibrated) $('calNote').textContent = 'Microphone on. Press Recalibrate to my voice so soft and loud sounds are tuned to you.'; }
+  else $('calNote').textContent = $('ovNote').textContent || 'The microphone is not available here.';
+});
+$('btnVoice').addEventListener('click', () => { $('vpHost').hidden ? openVP() : closeVP(); });
+$('vpClose').addEventListener('click', closeVP);
 $('sens').addEventListener('input', e => { S.sens = +e.target.value; store.set('sens', S.sens); });
 $('jt').addEventListener('input', e => { S.jumpT = Math.max(S.walkT + 0.12, +e.target.value / 100); store.set('jumpT2', S.jumpT); placeMarks(); });
 
