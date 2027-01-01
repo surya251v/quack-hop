@@ -56,7 +56,7 @@ canvas{display:block;width:100%;height:100%}
 .diff button[aria-pressed=true]{background:var(--duck);color:#3a2600}
 .overlay[hidden]{display:none}
 .card{max-width:480px;margin:auto;width:100%}
-@media(max-width:640px),(max-height:560px){.overlay{position:fixed;left:0;top:0;right:auto;bottom:auto;width:var(--app-w,100vw);height:var(--app-h,100vh);z-index:60}}
+@media(max-width:640px),(max-height:560px){.overlay{position:fixed;top:0;right:0;bottom:0;left:0;width:auto;height:auto;z-index:60}}
 @media(max-width:480px){.hud #hBest,.hud .prog{display:none}}
 @media(max-height:420px){.card img{display:none}}
 .overlay{touch-action:pan-y}
@@ -111,12 +111,12 @@ input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
 .stage:fullscreen{aspect-ratio:auto;max-height:none;width:100%;height:100%;border-radius:0}
 .stage:-webkit-full-screen{aspect-ratio:auto;max-height:none;width:100%;height:100%;border-radius:0}
 body.max{overflow:hidden}
-body.max .stage{position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:50;aspect-ratio:auto;max-height:none;width:var(--app-w,100vw);height:var(--app-h,100vh);border-radius:0}
+body.max .stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-ratio:auto;max-height:none;width:auto;height:auto;border-radius:0}
 .hud .fsb{pointer-events:auto;min-height:36px;padding:2px 12px;font-size:14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);background:rgba(8,24,44,.55);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hud .mini{position:relative;width:110px;height:12px;background:rgba(255,255,255,.6);border-radius:999px;overflow:hidden;padding:0}
 .hud .mini i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#5cbf4a,#ffc928 55%,#ff7a1a)}
 .hud .mini b{position:absolute;top:0;bottom:0;width:2px;background:#0e2a3a}
-@media(orientation:landscape) and (max-height:520px) and (pointer:coarse){body{overflow:hidden}.stage{position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:50;aspect-ratio:auto;max-height:none;width:var(--app-w,100vw);height:var(--app-h,100vh);border-radius:0}}
+@media(orientation:landscape) and (max-height:520px) and (pointer:coarse){body{overflow:hidden}.stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;aspect-ratio:auto;max-height:none;width:auto;height:auto;border-radius:0}}
 .turn{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(8,30,48,.82);color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none}
 .turn[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
@@ -624,7 +624,14 @@ placeMarks();
 // ---------- full screen ----------
 function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
 function isMax() { return !!fsEl() || document.body.classList.contains('max'); }
-function fsLabel() { $('btnFs').textContent = isMax() ? '✕ Exit full screen' : '⛶ Full screen'; $('btnFs').setAttribute('aria-label', isMax() ? 'Exit full screen' : 'Full screen'); }
+const realFS = !!(stage.requestFullscreen || stage.webkitRequestFullscreen) && !/iPhone|iPod/.test(navigator.userAgent);
+const homeApp = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+function fsLabel() {
+  const word = realFS ? 'full screen' : 'fill screen';
+  $('btnFs').textContent = isMax() ? '✕ Exit ' + word : '⛶ ' + word[0].toUpperCase() + word.slice(1);
+  $('btnFs').setAttribute('aria-label', isMax() ? 'Exit ' + word : word);
+}
+fsLabel();
 async function toggleFs() {
   if (isMax()) {
     if (fsEl()) { try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
@@ -638,6 +645,11 @@ async function toggleFs() {
   }
   if (!isMax()) { try { screen.orientation?.unlock?.(); } catch (e) {} }
   fsLabel(); resize(); turnHint();
+  if (isMax()) { try { scrollTo(0, 0); } catch (e) {} }
+  if (isMax() && !realFS && !homeApp && !store.get('fsTip', false)) {
+    store.set('fsTip', true);
+    banner = { text: 'Want no Safari bars?', sub: 'Tap Share, then Add to Home Screen, and open it from the icon', t: 4, c: '#8fdcff' };
+  }
 }
 $('btnFs').addEventListener('click', toggleFs);
 const portrait = matchMedia('(orientation: portrait) and (pointer: coarse)');
