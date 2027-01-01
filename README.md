@@ -2,7 +2,8 @@
 
 A voice-controlled duck game for the browser. Talk softly to make the duck walk, and make a louder sound to jump: the louder you are, the higher and farther it jumps.
 
-- Five pond levels with water gaps, raised steps, moving logs, crabs and leaping fish
+- Eight levels with water gaps, raised steps, moving logs, crabs, leaping fish, slippery ice and dark night stages
+- Power-ups: a golden feather (ten seconds of easy high jumps) and a shield (saves you from one splash)
 - Coins (the big ones float high, so you need a loud quack), a score and a saved best score
 - Works with a microphone, or with on-screen Walk and Jump buttons and the keyboard
 - Full-screen button, and landscape play on phones

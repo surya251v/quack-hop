@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quack Hop</title>
-<meta name="claude:search" content="Quack Hop is a voice-controlled browser game in which a small yellow duck crosses a pond course from start to finish. Talking softly into the microphone makes the duck walk, and a louder sound makes it jump, higher the louder you are, over stretches of water, onto raised grassy steps and moving logs, past crabs and leaping fish, collecting coins for a saved best score. A live volume meter shows the walk and jump levels, with a sensitivity slider and calibration; hold-to-jump buttons work without a microphone, and a full-screen button fills the screen, including in landscape on a phone. A side-scrolling platformer with a sound-powered, scream-to-jump style control.">
+<meta name="claude:search" content="Quack Hop is a voice-controlled browser game in which a small yellow duck crosses a pond course from start to finish. Talking softly into the microphone makes the duck walk, and a louder sound makes it jump, higher the louder you are, over stretches of water, onto raised grassy steps and moving logs, past crabs and leaping fish, across slippery ice and dark night levels with feather and shield power-ups, collecting coins for a saved best score. A live volume meter shows the walk and jump levels, with a sensitivity slider and calibration; hold-to-jump buttons work without a microphone, and a full-screen button fills the screen, including in landscape on a phone. A side-scrolling platformer with a sound-powered, scream-to-jump style control.">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -30,7 +30,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 2px;font-weight:
 @media(max-width:640px){.stage{aspect-ratio:4/3}}
 canvas{display:block;width:100%;height:100%}
 .hud{position:absolute;inset:10px 12px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none;font-weight:700;color:#0e2a3a;font-size:15px}
-.hud span{background:rgba(255,255,255,.82);padding:2px 10px;border-radius:999px}
+.hud span[hidden]{display:none}.hud span{background:rgba(255,255,255,.82);padding:2px 10px;border-radius:999px}
 .hud .prog{flex:1 1 120px;height:12px;background:rgba(255,255,255,.6);border-radius:999px;overflow:hidden;padding:0}
 .hud .prog i{display:block;height:100%;width:0;background:var(--accent)}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(8,30,48,.55);color:#fff;text-align:center}
@@ -97,6 +97,7 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
     <span id="hCrumbs">Coins 0</span>
     <span id="hScore">Score 0</span>
     <span id="hBest">Best 0</span>
+    <span id="hPow" hidden></span>
     <span class="prog" aria-hidden="true"><i id="hProg"></i></span>
     <span class="mini" aria-hidden="true" title="Your voice"><i id="hVol"></i><b id="hW"></b><b id="hJ"></b></span>
     <button class="fsb" id="btnSnd" aria-pressed="true">Sound on</button>
@@ -150,7 +151,10 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
       <li>Miss a gap and the duck falls in the water and loses a life.</li>
       <li>Grab coins. The big gold ones float high, so you need a really loud quack to reach them.</li>
       <li>Hop over crabs, or land on top of one to flip it. Watch out for fish leaping out of the water.</li>
-      <li>Reach the flag to finish each of the five levels. Later levels have wider gaps and moving logs.</li>
+      <li>Reach the flag to finish each of the eight levels. Later levels have wider gaps, moving logs, ice and darkness.</li>
+      <li>Grab a golden feather: for ten seconds even a whisper sends the duck flying.</li>
+      <li>Grab a blue shield: it saves the duck from one splash or pinch.</li>
+      <li>On the ice levels the duck slides, so slow down early. On night levels you only see what's near the duck.</li>
       <li>Your score counts distance, coins and flipped crabs, and your best score is saved on this device.</li>
     </ul>
     <p class="note">Keyboard: hold the right arrow to walk, hold Space and let go to jump (longer hold, higher jump). Press F or the Full screen button to fill the screen.</p>
@@ -187,12 +191,17 @@ const LEVELS = [
   { name: 'Reed steps', segs: [[0,380,0],[110,240,0],[0,200,50],[90,220,50],[130,240,0],[0,160,40],[0,160,80],[140,240,30],[150,340,0]] },
   { name: 'The open sea', segs: [[0,360,0],[160,200,0],[120,150,60],[170,220,20],[0,210,90],[180,200,40],[200,220,0],[140,130,100],[190,380,0]] },
   { name: 'Drifting logs', segs: [[0,360,0],[150,120,0,{x:45,s:1.1}],[150,240,0],[160,120,10,{x:55,s:1.4}],[160,220,20],[130,130,40,{y:40,s:1.2}],[140,240,0],[170,120,0,{x:55,s:1.6}],[170,380,0]] },
-  { name: 'Storm bay', segs: [[0,340,0],[180,110,20,{x:55,s:1.5}],[170,220,40],[150,110,60,{y:45,s:1.6}],[160,200,20],[190,110,0,{x:60,s:1.8}],[190,200,60],[160,110,90,{y:40,s:1.4}],[170,380,0]] }
+  { name: 'Storm bay', segs: [[0,340,0],[180,110,20,{x:55,s:1.5}],[170,220,40],[150,110,60,{y:45,s:1.6}],[160,200,20],[190,110,0,{x:60,s:1.8}],[190,200,60],[160,110,90,{y:40,s:1.4}],[170,380,0]] },
+  { name: 'Frozen pond', world: 'ice', segs: [[0,380,0],[120,260,0],[110,240,20],[130,200,0],[0,200,50],[140,260,20],[150,120,0,{x:45,s:1.2}],[150,260,10],[160,380,0]] },
+  { name: 'Moonlit marsh', world: 'night', segs: [[0,360,0],[150,220,20],[160,200,50],[170,220,10],[150,120,40,{y:40,s:1.3}],[160,220,0],[180,200,60],[170,120,30,{x:55,s:1.6}],[170,380,0]] },
+  { name: 'Midnight ice', world: 'icenight', segs: [[0,360,0],[140,240,0],[160,200,40],[0,180,80],[170,220,30],[160,120,20,{x:50,s:1.5}],[170,240,0],[180,200,50],[180,380,0]] }
 ];
+const isIce = () => /ice/.test(LEVELS[game.level].world || '');
+const isNight = () => /night/.test(LEVELS[game.level].world || '');
 
-let plats = [], crumbs = [], crabs = [], fish = [], finishX = 0, levelEnd = 0, lt = 0;
+let plats = [], crumbs = [], crabs = [], fish = [], items = [], finishX = 0, levelEnd = 0, lt = 0;
 function buildLevel(i) {
-  plats = []; crumbs = []; crabs = []; fish = []; lt = 0;
+  plats = []; crumbs = []; crabs = []; fish = []; items = []; lt = 0;
   let x = 0, prev = null, gi = 0;
   const segs = LEVELS[i].segs;
   segs.forEach(([gap, w, h, mv], si) => {
@@ -206,7 +215,9 @@ function buildLevel(i) {
     plats.push(prev);
     if (!mv && si > 0 && si < segs.length - 1) {
       if (si % 3 === 1) crumbs.push({ x: px + w / 2, y: prev.top - 205, got: false, v: 5 });
-      if (i >= 1 && w >= 200 && si % 2 === i % 2) crabs.push({ p: prev, off: Math.random() * (w - 70), dir: 1, sp: 36 + i * 9, dead: 0 });
+      if (i >= 1 && si === 2) items.push({ x: px + w / 2, y: prev.top - 70, kind: 'shield', got: false });
+      if (i >= 1 && si === 4) items.push({ x: px + w / 2, y: prev.top - 60, kind: 'feather', got: false });
+      if (i >= 1 && w >= 200 && si % 2 === i % 2 && si !== 4) crabs.push({ p: prev, off: Math.random() * (w - 70), dir: 1, sp: 36 + i * 9, dead: 0 });
     }
     x = px + w;
   });
@@ -218,7 +229,7 @@ function buildLevel(i) {
 // ---------- game state ----------
 const game = {
   level: 0, lives: 3, coins: 0, pts: 0, banked: 0, bankedCoins: 0, maxX: 0,
-  best: store.get('best', 0),
+  best: store.get('best', 0), feather: 0, shield: false,
   mode: 'menu' // menu | play | dead | party | over | won
 };
 const duck = { x: 60, y: BASE, vx: 0, vy: 0, ground: true, on: null, boost: 0, launchV: 0, cooldown: 0, step: 0, check: 60, face: 1, sq: 0, inv: 0 };
@@ -231,7 +242,7 @@ function resetDuck(x) {
 }
 function startLevel(i, fresh) {
   if (fresh) { game.banked = 0; game.bankedCoins = 0; }
-  game.level = i; game.lives = 3; game.pts = 0; game.maxX = 0; game.coins = game.bankedCoins;
+  game.level = i; game.lives = 3; game.pts = 0; game.feather = 0; game.shield = false; game.maxX = 0; game.coins = game.bankedCoins;
   buildLevel(i); duck.check = 60; resetDuck(60); camX = 0; parts = [];
   game.mode = 'play'; hideOverlay(); hud(); play('quack');
 }
@@ -265,6 +276,8 @@ const SFX = {
   big: [0.42, () => { [784, 988, 1175, 1568].forEach((f, i) => tone('square', f, f, 0.1, 0.08, i * 0.08)); }],
   splash: [0.5, () => noise(0.45, 0.5, 900)],
   ouch: [0.35, () => tone('sawtooth', 420, 110, 0.3, 0.14)],
+  power: [0.5, () => { [660, 880, 1100, 1320].forEach((f, i) => tone('triangle', f, f * 1.02, 0.12, 0.14, i * 0.06)); }],
+  pop: [0.3, () => { tone('sine', 900, 200, 0.2, 0.2); noise(0.15, 0.3, 2500); }],
   stomp: [0.16, () => tone('square', 220, 520, 0.12, 0.1)],
   fanfare: [1.3, () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('triangle', f, f, i === 5 ? 0.5 : 0.16, 0.18, i * 0.14)); }]
 };
@@ -450,9 +463,18 @@ function hud() {
   $('hLevel').textContent = 'Level ' + (game.level + 1) + ': ' + LEVELS[game.level].name;
   $('hLives').textContent = 'Lives ' + game.lives;
   $('hCrumbs').textContent = 'Coins ' + game.coins;
-  hudScore();
+  hudScore(); hudPow();
 }
 let lastShown = '';
+let lastPow = '';
+function hudPow() {
+  const bits = [];
+  if (game.feather > 0) bits.push('Feather ' + Math.ceil(game.feather) + 's');
+  if (game.shield) bits.push('Shield');
+  const k = bits.join(' · ');
+  if (k === lastPow) return; lastPow = k;
+  $('hPow').hidden = !k; $('hPow').textContent = k;
+}
 function hudScore() {
   const k = score() + '/' + game.best;
   if (k === lastShown) return; lastShown = k;
@@ -461,6 +483,13 @@ function hudScore() {
 
 // ---------- update ----------
 function hurt(kind) {
+  if (game.shield) {
+    game.shield = false; duck.inv = 1.2; play('pop'); hudPow();
+    for (let i = 0; i < 16; i++) parts.push({ x: duck.x, y: duck.y - 22, vx: (Math.random() - .5) * 240, vy: -Math.random() * 240, life: .7, g: 300, c: 'rgba(150,220,255,.9)', r: 3 });
+    if (kind === 'water') { duck.y = WATER; duck.vy = -980; duck.ground = false; duck.on = null; duck.vx = AIR; duck.boost = 0; }
+    else { duck.vy = -420; duck.ground = false; duck.on = null; }
+    return false;
+  }
   game.lives--; hud(); game.mode = 'dead'; deadTimer = 1.1;
   if (kind === 'water') {
     play('splash');
@@ -517,13 +546,18 @@ function update(dt) {
   }
 
   duck.cooldown -= dt; duck.inv -= dt;
+  if (game.feather > 0) { game.feather = Math.max(0, game.feather - dt); hudPow(); }
+  const fly = game.feather > 0;
+  const jT = fly ? S.walkT + 0.1 : S.jumpT;
+  const jv = l => fly ? jumpVel(Math.min(1, S.jumpT + 0.45 + (l - jT) * 1.5)) : jumpVel(l);
+  const ice = isIce();
   duck.sq = Math.max(0, duck.sq - dt * 4);
   if (duck.ground) {
     const target = L >= S.walkT ? WALK : 0;
-    duck.vx += (target - duck.vx) * Math.min(1, dt * 10);
+    duck.vx += (target - duck.vx) * Math.min(1, dt * (ice ? (target ? 2.2 : 0.7) : 10));
     if (Math.abs(duck.vx) > 5) duck.step += dt * duck.vx * 0.09;
-    if (L >= S.jumpT && duck.cooldown <= 0) {
-      duck.launchV = jumpVel(L); duck.vy = -duck.launchV; duck.ground = false; duck.on = null; duck.boost = 0.16;
+    if (L >= jT && duck.cooldown <= 0) {
+      duck.launchV = jv(L); duck.vy = -duck.launchV; duck.ground = false; duck.on = null; duck.boost = 0.16;
       duck.vx = AIR; duck.sq = 1;
       dust(duck.x, duck.y, 6);
     }
@@ -533,10 +567,10 @@ function update(dt) {
     duck.vx = AIR;
     if (duck.boost > 0) {
       duck.boost -= dt;
-      const v = jumpVel(L);
-      if (L >= S.jumpT && v > duck.launchV) { duck.vy -= (v - duck.launchV); duck.launchV = v; }
+      const v = jv(L);
+      if (L >= jT && v > duck.launchV) { duck.vy -= (v - duck.launchV); duck.launchV = v; }
     }
-    duck.vy += G * dt;
+    duck.vy += G * (fly ? 0.62 : 1) * dt;
   }
 
   // horizontal move with wall check (logs are thin, ground goes down to the water)
@@ -553,7 +587,7 @@ function update(dt) {
     if (duck.vy > 0) {
       for (const p of plats) {
         if (duck.x + HALF * 0.6 > p.x && duck.x - HALF * 0.6 < p.x + p.w && duck.y <= p.top + 4 && ny >= p.top) {
-          duck.y = p.top; duck.vy = 0; duck.ground = true; duck.on = p; duck.cooldown = 0.22; duck.vx = Math.min(duck.vx, WALK);
+          duck.y = p.top; duck.vy = 0; duck.ground = true; duck.on = p; duck.cooldown = 0.22; duck.vx = Math.min(duck.vx, ice ? AIR * 0.85 : WALK);
           if (!p.log) duck.check = Math.max(duck.check, p.x + 20);
           duck.sq = 0.8; dust(duck.x, duck.y, 5);
           break;
@@ -573,6 +607,14 @@ function update(dt) {
     for (let i = 0; i < (c.v > 1 ? 18 : 8); i++) parts.push({ x: c.x, y: c.y, vx: (Math.random() - .5) * 180, vy: -Math.random() * 180, life: .6, g: 400, c: '#ffd23f', r: 3 });
   }
 
+  // power-ups
+  for (const it of items) if (!it.got && Math.abs(it.x - duck.x) < 26 && Math.abs(it.y - (duck.y - 24)) < 34) {
+    it.got = true; play('power');
+    if (it.kind === 'feather') game.feather = 10; else game.shield = true;
+    hudPow();
+    for (let i = 0; i < 16; i++) parts.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 200, life: .7, g: 300, c: it.kind === 'feather' ? '#ffe680' : '#9fe0ff', r: 3 });
+  }
+
   // crabs walk back and forth; land on one to flip it, touch one and it pinches
   for (const c of crabs) {
     if (c.dead) { c.dead += dt; continue; }
@@ -582,18 +624,18 @@ function update(dt) {
     if (Math.abs(duck.x - cx) < 22 && duck.y > cy - 26 && duck.y < cy + 4) {
       if (!duck.ground && duck.vy > 0 && duck.y < cy - 6) {
         c.dead = 0.01; duck.vy = -560; game.pts += 20; hud(); play('stomp');
-      } else if (duck.inv <= 0) { hurt('crab'); return; }
+      } else if (duck.inv <= 0) { if (hurt('crab') !== false) return; }
     }
   }
   // fish leap out of the water
   for (const f of fish) {
     const u = ((lt + f.phase) % f.period) / 1.2;
     f.on = u < 1; f.y = WATER - 165 * Math.sin(Math.PI * Math.min(1, u)); f.up = u < 0.5;
-    if (f.on && duck.inv <= 0 && Math.hypot(duck.x - f.x, duck.y - 22 - f.y) < 22) { hurt('fish'); return; }
+    if (f.on && duck.inv <= 0 && Math.hypot(duck.x - f.x, duck.y - 22 - f.y) < 22) { if (hurt('fish') !== false) return; }
   }
 
   // water
-  if (duck.y > WATER + 6) { hurt('water'); return; }
+  if (duck.y > WATER + 6) { if (hurt('water') !== false) return; }
 
   // finish
   if (duck.x >= finishX) {
@@ -651,7 +693,11 @@ const stars = Array.from({ length: 60 }, () => ({ x: Math.random() * 2000, y: Ma
 function draw() {
   const W = cv.width / scale, oy = cv.height / scale - H;
   ctx.setTransform(scale, 0, 0, scale, 0, oy * scale);
-  const P = dark
+  const night = isNight(), ice = isIce();
+  const P = ice ? (dark || night
+      ? { sky1: '#0b1530', sky2: '#2a3f6e', hill: '#4d6a8f', hill2: '#3a5476', grass: '#cfe8f7', grassTop: '#f4fbff', dirt: '#6f93b4', dirt2: '#5a7ea0', w1: '#10406e', w2: '#082b4f', foam: 'rgba(200,235,255,.6)' }
+      : { sky1: '#a9d8f2', sky2: '#eef8ff', hill: '#e6f3fb', hill2: '#cde4f2', grass: '#d8eefa', grassTop: '#ffffff', dirt: '#8fb6d6', dirt2: '#7aa3c6', w1: '#2a7fb8', w2: '#175e92', foam: 'rgba(255,255,255,.8)' })
+    : (dark || night)
     ? { sky1: '#0c1838', sky2: '#27467d', hill: '#1c3a52', hill2: '#173046', grass: '#3f9a4e', grassTop: '#5fc36c', dirt: '#5b3b24', dirt2: '#4a2f1c', w1: '#0f4a83', w2: '#0a3563', foam: 'rgba(170,215,255,.55)' }
     : { sky1: '#7fcbff', sky2: '#dff4ff', hill: '#8fd08a', hill2: '#6fbd72', grass: '#4fb043', grassTop: '#7ad766', dirt: '#8a5a35', dirt2: '#744a2a', w1: '#2e97dc', w2: '#1b74b8', foam: 'rgba(255,255,255,.75)' };
 
@@ -659,7 +705,7 @@ function draw() {
   g.addColorStop(0, P.sky1); g.addColorStop(1, P.sky2);
   ctx.fillStyle = g; ctx.fillRect(0, -oy - 1, W, H + oy + 2);
 
-  if (dark) {
+  if (dark || night) {
     ctx.fillStyle = '#fff';
     for (const s of stars) { const x = ((s.x - camX * .05) % 2000 + 2000) % 2000; if (x < W) { ctx.globalAlpha = .5 + .5 * Math.sin(t * 2 + s.x); ctx.beginPath(); ctx.arc(x, s.y, s.r, 0, 7); ctx.fill(); } }
     ctx.globalAlpha = 1;
@@ -716,7 +762,7 @@ function draw() {
     for (let x = p.x + 8; x < p.x + p.w - 6; x += 23) { ctx.beginPath(); ctx.moveTo(x, p.top - 2); ctx.lineTo(x - 3, p.top - 9); ctx.moveTo(x + 4, p.top - 2); ctx.lineTo(x + 6, p.top - 8); ctx.stroke(); }
   }
   // reeds at platform edges
-  for (const p of plats) if (!p.log) { reeds(p.x + 6, p.top, dark); reeds(p.x + p.w - 8, p.top, dark); }
+  if (!ice) for (const p of plats) if (!p.log) { reeds(p.x + 6, p.top, dark); reeds(p.x + p.w - 8, p.top, dark); }
 
   // coins
   for (const c of crumbs) if (!c.got) {
@@ -745,11 +791,41 @@ function draw() {
   }
 
   // duck
+  // power-ups
+  for (const it of items) if (!it.got) drawItem(it.x, it.y + Math.sin(t * 3 + it.x) * 5, it.kind);
+  if (game.mode !== 'dead' && game.feather > 0) { ctx.fillStyle = 'rgba(255,220,90,.28)'; ctx.beginPath(); ctx.arc(duck.x, duck.y - 28, 38 + Math.sin(t * 8) * 3, 0, 7); ctx.fill(); }
   if (game.mode !== 'dead' && !(duck.inv > 0 && game.mode === 'play' && Math.floor(t * 12) % 2)) drawDuck(duck.x, duck.y, duck);
 
+  if (game.mode !== 'dead' && game.shield) { ctx.strokeStyle = 'rgba(140,215,255,.9)'; ctx.lineWidth = 3; ctx.fillStyle = 'rgba(140,215,255,.18)'; ctx.beginPath(); ctx.arc(duck.x, duck.y - 28, 34, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (game.mode !== 'dead' && game.feather > 0) {
+    ctx.strokeStyle = '#ffb000'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(duck.x, duck.y - 78, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.feather / 10); ctx.stroke();
+  }
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
 
+  ctx.restore();
+  if (night) {
+    const sx = duck.x - camX, sy = duck.y - 30, r = game.feather > 0 ? 230 : 170;
+    const lg = ctx.createRadialGradient(sx, sy, r * 0.45, sx, sy, r);
+    lg.addColorStop(0, 'rgba(4,8,22,0)'); lg.addColorStop(1, 'rgba(4,8,22,.93)');
+    ctx.fillStyle = lg; ctx.fillRect(0, -oy - 1, W, H + oy + 2);
+    ctx.fillStyle = '#e9f58a';
+    for (let i = 0; i < 14; i++) { const fx = ((i * 197 - camX * .6 + Math.sin(t * .7 + i) * 30) % W + W) % W, fy = 120 + (i * 53) % 200 + Math.sin(t * 1.3 + i) * 12; ctx.globalAlpha = .4 + .4 * Math.sin(t * 3 + i); ctx.beginPath(); ctx.arc(fx, fy, 2, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+}
+function drawItem(x, y, kind) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = kind === 'feather' ? 'rgba(255,220,90,.35)' : 'rgba(140,215,255,.35)';
+  ctx.beginPath(); ctx.arc(0, 0, 20 + Math.sin(t * 5) * 2, 0, 7); ctx.fill();
+  if (kind === 'feather') {
+    ctx.rotate(-0.6);
+    ctx.fillStyle = '#ffcf33'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 15, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c98a00'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(0, -13); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#6cc7f2'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(12, -8); ctx.quadraticCurveTo(11, 8, 0, 15); ctx.quadraticCurveTo(-11, 8, -12, -8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e6f7ff'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, -5); ctx.quadraticCurveTo(5, 4, 0, 9); ctx.closePath(); ctx.fill();
+  }
   ctx.restore();
 }
 function hills(W, off, y, amp, len, col) {
