@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quack Hop</title>
-<meta name="claude:search" content="Quack Hop is a voice-controlled browser game in which a small yellow duck crosses a pond course from start to finish. Talking softly into the microphone makes the duck walk, and a louder sound makes it jump, higher the louder you are, over stretches of water, onto raised grassy steps and moving logs, past crabs and leaping fish, across slippery ice and dark night levels with feather and shield power-ups and a dragon transformation when you catch a fish, collecting coins for a saved best score. A live volume meter shows the walk and jump levels, with a sensitivity slider and calibration; hold-to-jump buttons work without a microphone, and a full-screen button fills the screen, including in landscape on a phone. A side-scrolling platformer with a sound-powered, scream-to-jump style control.">
+<meta name="claude:search" content="Quack Hop is a voice-controlled browser game in which a small yellow duck crosses a pond course from start to finish. Talking softly into the microphone makes the duck walk, and a louder sound makes it jump, higher the louder you are, over stretches of water, onto raised grassy steps and moving logs, past crabs and leaping fish, across slippery ice and dark night levels with feather and shield power-ups and a hero ladder that turns the duck into a ninja duck, a rocket duck and a fire phoenix as you collect coins, collecting coins for a saved best score. A live volume meter shows the walk and jump levels, with a sensitivity slider and calibration; hold-to-jump buttons work without a microphone, and a full-screen button fills the screen, including in landscape on a phone. A side-scrolling platformer with a sound-powered, scream-to-jump style control.">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -165,8 +165,9 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
       <li>Soft talking or humming: it walks forward.</li>
       <li>A loud "quack!": it jumps, and a louder sound means a higher, longer jump.</li>
       <li>Miss a gap and the duck falls in the water and loses a life.</li>
-      <li>Grab a coin and the duck gets a shield bubble that saves it from one splash.</li>
-      <li>Catch a leaping fish or a big high coin and the duck turns into a dragon for eight seconds: talk to fly higher, and its fire burns crabs.</li>
+      <li>Your first coin gives the duck a shield bubble that saves it from one splash.</li>
+      <li>Keep collecting coins to climb the hero ladder: 3 coins make a Ninja duck (faster, double jump, flips crabs), 7 make a Rocket duck (fly with your voice over the water), and 12 make a Fire phoenix (flies and burns crabs).</li>
+      <li>Catch a leaping fish to jump straight up to the next hero.</li>
       <li>Hop over crabs, or land on top of one to flip it.</li>
       <li>Reach the flag to finish each of the eight levels. Later levels have wider gaps, moving logs, ice and darkness.</li>
       <li>Grab a golden feather: for ten seconds even a whisper sends the duck flying.</li>
@@ -249,7 +250,7 @@ function buildLevel(i) {
 // ---------- game state ----------
 const game = {
   level: 0, lives: 3, coins: 0, pts: 0, banked: 0, bankedCoins: 0, maxX: 0,
-  best: store.get('best', 0), feather: 0, shield: false,
+  best: store.get('best', 0), feather: 0, shield: false, form: 'duck', formT: 0, heroCoins: 0, dragon: 0, dragonExtra: 0,
   mode: 'menu' // menu | play | dead | party | over | won
 };
 const duck = { x: 60, y: BASE, vx: 0, vy: 0, ground: true, on: null, boost: 0, launchV: 0, cooldown: 0, step: 0, check: 60, face: 1, sq: 0, inv: 0 };
@@ -262,7 +263,7 @@ function resetDuck(x) {
 }
 function startLevel(i, fresh) {
   if (fresh) { game.banked = 0; game.bankedCoins = 0; }
-  game.level = i; game.lives = 5; game.pts = 0; game.feather = 0; game.shield = false; game.dragon = 0; game.dragonExtra = 0; game.maxX = 0; game.coins = game.bankedCoins;
+  game.level = i; game.lives = 5; game.pts = 0; game.feather = 0; game.shield = false; game.dragon = 0; game.dragonExtra = 0; game.form = 'duck'; game.formT = 0; game.heroCoins = 0; game.maxX = 0; game.coins = game.bankedCoins;
   buildLevel(i); duck.check = 60; resetDuck(60); camX = 0; parts = [];
   game.mode = 'play'; hideOverlay(); hud(); play('quack');
 }
@@ -535,7 +536,8 @@ let lastPow = '';
 function hudPow() {
   const bits = [];
   if (game.feather > 0) bits.push('Feather ' + Math.ceil(game.feather) + 's');
-  if (game.dragon > 0) bits.push('Dragon ' + Math.max(1, Math.ceil(game.dragon)) + 's');
+  if (game.form !== 'duck') bits.push(FORMS[game.form].name + ' ' + Math.max(1, Math.ceil(game.form === 'ninja' ? game.formT : game.dragon)) + 's');
+  else { const nx = LADDER.slice(1).find(f => game.heroCoins < FORMS[f].coins); if (nx) bits.push(FORMS[nx].name + ' in ' + (FORMS[nx].coins - game.heroCoins)); }
   if (game.shield) bits.push('Shield');
   const k = bits.join(' · ');
   if (k === lastPow) return; lastPow = k;
@@ -552,13 +554,38 @@ let flashT = 0, jumpHold = 0;
 function ring(x, y, c) { parts.push({ x, y, vx: 0, vy: 0, g: 0, life: .6, ring: 1, c, r: 10 }); }
 function burst(x, y, n, c) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 260, vy: -Math.random() * 240, life: .7, g: 300, c: c || ['#ffdf6b', '#ff9a2e', '#ff4d1a'][i % 3], r: 2 + Math.random() * 3, glow: 1 }); }
 function smoke(x, y) { for (let i = 0; i < 18; i++) parts.push({ x: x + (Math.random() - .5) * 30, y: y + (Math.random() - .5) * 30, vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 60, life: .9, g: -40, c: 'rgba(235,235,245,.75)', r: 6 + Math.random() * 7, soft: 1 }); }
-function startDragon() {
-  if (game.dragon <= 0) { flashT = 0.35; smoke(duck.x, duck.y - 30); play('roar'); ring(duck.x, duck.y - 30, '#ffb347'); duck.vy = -200; }
-  game.dragon = 8; game.dragonExtra = 0; game.feather = 0; duck.ground = false; duck.on = null; hudPow();
+// the hero ladder: duck -> ninja duck -> rocket duck -> fire phoenix
+const FORMS = {
+  ninja: { name: 'Ninja duck', coins: 3, time: 12, color: '#ff4d6d' },
+  rocket: { name: 'Rocket duck', coins: 7, time: 10, color: '#4fb0ff' },
+  phoenix: { name: 'Fire phoenix', coins: 12, time: 10, color: '#ff7a1a' }
+};
+const LADDER = ['duck', 'ninja', 'rocket', 'phoenix'];
+let banner = { text: '', t: 0, c: '#fff' };
+function startForm(f) {
+  const F = FORMS[f];
+  game.form = f; game.formT = F.time; game.feather = 0;
+  flashT = 0.35; smoke(duck.x, duck.y - 30); ring(duck.x, duck.y - 30, F.color); ring(duck.x, duck.y - 30, '#ffffff');
+  burst(duck.x, duck.y - 30, 24, F.color);
+  play(f === 'phoenix' ? 'roar' : 'power');
+  banner = { text: F.name + '!', t: 1.6, c: F.color };
+  if (f === 'rocket' || f === 'phoenix') { game.dragon = F.time; game.dragonExtra = 0; duck.ground = false; duck.on = null; duck.vy = -220; }
+  else game.dragon = 0;
+  hudPow();
 }
+function nextForm() { const i = LADDER.indexOf(game.form); startForm(LADDER[Math.min(3, Math.max(1, i + 1))]); }
+function checkLadder() {
+  const cur = LADDER.indexOf(game.form);
+  let best = null;
+  for (let i = 1; i < LADDER.length; i++) if (game.heroCoins >= FORMS[LADDER[i]].coins && i > cur) best = LADDER[i];
+  if (best) startForm(best);
+}
+function startDragon() { nextForm(); }
 function endDragon() {
   const p = platAt(duck.x);
   game.dragon = 0; game.dragonExtra = 0; smoke(duck.x, duck.y - 30); play('poof');
+  if (game.form === 'phoenix') game.heroCoins = 0;
+  game.form = 'duck'; game.formT = 0;
   if (p) { duck.y = p.top; duck.ground = true; duck.on = p; }
   duck.vx = 0; duck.vy = 0; duck.inv = 0.8; duck.cooldown = 0.4; hudPow();
 }
@@ -570,10 +597,11 @@ function dragonMove(dt, L) {
     game.dragonExtra += dt; game.dragon = 0.001;
   }
   hudPow();
-  const sp = L >= S.walkT ? 240 : 150;
+  const rocket = game.form === 'rocket';
+  const sp = L >= S.walkT ? (rocket ? 280 : 240) : (rocket ? 170 : 150);
   duck.vx += (sp - duck.vx) * Math.min(1, dt * 4);
-  if (L >= S.walkT) duck.vy -= (900 + L * 1500) * dt;
-  duck.vy += G * 0.3 * dt;
+  if (L >= S.walkT) duck.vy -= (rocket ? 800 + L * 1200 : 900 + L * 1500) * dt;
+  duck.vy += G * (rocket ? 0.36 : 0.3) * dt;
   duck.vy = Math.max(-360, Math.min(240, duck.vy));
   duck.x += duck.vx * dt; duck.y += duck.vy * dt;
   if (duck.y < 80) { duck.y = 80; duck.vy = Math.max(0, duck.vy); }
@@ -581,7 +609,8 @@ function dragonMove(dt, L) {
   if (p && duck.y > p.top - 4) { duck.y += (p.top - 4 - duck.y) * Math.min(1, dt * 14); duck.vy = Math.min(0, duck.vy); if (!p.log) duck.check = Math.max(duck.check, p.x + 20); }
   if (!p && duck.y > WATER - 30) duck.vy = -300;
   duck.step += dt * 9;
-  if (Math.random() < (L >= S.walkT ? 0.9 : 0.35)) parts.push({ x: duck.x + 40, y: duck.y - 46, vx: 230 + Math.random() * 90, vy: (Math.random() - .5) * 60, life: .32, g: -90, c: ['#fff2a8', '#ffb347', '#ff5a1f'][Math.random() * 3 | 0], r: 3 + Math.random() * 4, glow: 1 });
+  if (rocket) { if (Math.random() < (L >= S.walkT ? 1 : 0.5)) parts.push({ x: duck.x - 22, y: duck.y - 14, vx: -160 - Math.random() * 80, vy: 60 + Math.random() * 60, life: .35, g: 0, c: ['#fff2a8', '#ffb347', '#8fd0ff'][Math.random() * 3 | 0], r: 3 + Math.random() * 3, glow: 1 }); }
+  else if (Math.random() < (L >= S.walkT ? 0.9 : 0.35)) parts.push({ x: duck.x + 40, y: duck.y - 46, vx: 230 + Math.random() * 90, vy: (Math.random() - .5) * 60, life: .32, g: -90, c: ['#fff2a8', '#ffb347', '#ff5a1f'][Math.random() * 3 | 0], r: 3 + Math.random() * 4, glow: 1 });
 }
 function hurt(kind) {
   if (game.dragon > 0) return false;
@@ -658,10 +687,15 @@ function update(dt) {
   jumpHold = L >= jT ? jumpHold + dt : 0;
   const loudOK = jumpHold >= 0.08;
   duck.sq = Math.max(0, duck.sq - dt * 4);
+  if (game.form === 'ninja') { game.formT -= dt; hudPow(); if (game.formT <= 0) { game.form = 'duck'; smoke(duck.x, duck.y - 30); play('poof'); hudPow(); } }
+  if (game.form === 'ninja' && duck.ground) duck.dj = false;
+  if (game.form === 'ninja' && !duck.ground && !duck.dj && duck.boost <= 0 && loudOK && jumpHold - dt < 0.08) {
+    duck.dj = true; duck.launchV = jv(L) * 0.9; duck.vy = -duck.launchV; duck.boost = 0.12; ring(duck.x, duck.y - 10, '#ff4d6d');
+  }
   if (game.dragon > 0) dragonMove(dt, L);
   else {
   if (duck.ground) {
-    const target = L >= S.walkT ? WALK * (0.3 + 0.7 * Math.min(1, (L - S.walkT) / Math.max(0.05, jT - S.walkT))) : 0;
+    const target = L >= S.walkT ? WALK * (game.form === 'ninja' ? 1.35 : 1) * (0.3 + 0.7 * Math.min(1, (L - S.walkT) / Math.max(0.05, jT - S.walkT))) : 0;
     duck.vx += (target - duck.vx) * Math.min(1, dt * (ice ? (target ? 2.4 : 1.1) : 10));
     if (Math.abs(duck.vx) > 5) duck.step += dt * duck.vx * 0.09;
     if (L >= jT && loudOK && duck.cooldown <= 0) {
@@ -721,8 +755,8 @@ function update(dt) {
   }
   for (const c of crumbs) if (!c.got && Math.abs(c.x - duck.x) < 34 && Math.abs(c.y - (duck.y - 24)) < 40) {
     c.got = true; game.coins += c.v; game.pts += c.v * 10; hud(); play(c.v > 1 ? 'big' : 'coin');
-    if (c.v > 1) startDragon();
-    else if (!game.shield && game.dragon <= 0) { game.shield = true; flashT = 0.2; hudPow(); ring(duck.x, duck.y - 28, '#9fe0ff'); }
+    if (!game.shield && game.form === 'duck') { game.shield = true; flashT = 0.2; ring(duck.x, duck.y - 28, '#9fe0ff'); }
+    game.heroCoins += c.v; checkLadder(); hudPow();
     for (let i = 0; i < (c.v > 1 ? 18 : 8); i++) parts.push({ x: c.x, y: c.y, vx: (Math.random() - .5) * 180, vy: -Math.random() * 180, life: .6, g: 400, c: '#ffd23f', r: 3 });
   }
 
@@ -740,6 +774,10 @@ function update(dt) {
     c.off += c.dir * c.sp * dt;
     if (c.off < 0) { c.off = 0; c.dir = 1; } if (c.off > c.p.w - 60) { c.off = c.p.w - 60; c.dir = -1; }
     const cx = c.p.x + 30 + c.off, cy = c.p.top;
+    if (game.form === 'ninja' || game.form === 'rocket') {
+      if (Math.abs(duck.x - cx) < 30 && duck.y > cy - 40 && duck.y < cy + 6) { c.dead = 0.01; game.pts += 20; hud(); play('stomp'); burst(cx, cy - 10, 10, '#ffffff'); }
+      continue;
+    }
     if (game.dragon > 0) {
       if (cx > duck.x - 20 && cx < duck.x + 110 && Math.abs(duck.y - cy) < 90) { c.dead = 0.01; game.pts += 20; hud(); play('stomp'); burst(cx, cy - 10, 18); }
       continue;
@@ -981,14 +1019,16 @@ function draw() {
   if (game.mode !== 'dead' && game.feather > 0) glow(duck.x, duck.y - 28, 50, 'rgba(255,220,90,.4)');
   const blink = duck.inv > 0 && game.mode === 'play' && game.dragon <= 0 && Math.floor(t * 12) % 2;
   if (game.mode !== 'dead' && !blink) {
-    if (game.dragon > 0) drawDragon(duck.x, duck.y, duck); else drawDuck(duck.x, duck.y, duck);
+    if (game.form === 'phoenix') drawPhoenix(duck.x, duck.y, duck);
+    else if (game.form === 'rocket') drawRocket(duck.x, duck.y, duck);
+    else { drawDuck(duck.x, duck.y, duck); if (game.form === 'ninja') drawNinjaGear(duck.x, duck.y, duck); }
   }
   if (game.mode !== 'dead' && game.shield && game.dragon <= 0) {
     const bg = ctx.createRadialGradient(duck.x - 10, duck.y - 40, 4, duck.x, duck.y - 28, 36);
     bg.addColorStop(0, 'rgba(255,255,255,.35)'); bg.addColorStop(.7, 'rgba(140,215,255,.12)'); bg.addColorStop(1, 'rgba(140,215,255,.55)');
     ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(duck.x, duck.y - 28, 36 + Math.sin(t * 4) * 1.5, 0, 7); ctx.fill();
   }
-  const timer = game.dragon > 0 ? [game.dragon / 8, '#ff7a1a', 92] : game.feather > 0 ? [game.feather / 10, '#ffb000', 78] : null;
+  const timer = game.form !== 'duck' ? [(game.form === 'ninja' ? game.formT : game.dragon) / FORMS[game.form].time, FORMS[game.form].color, game.form === 'ninja' ? 80 : 96] : game.feather > 0 ? [game.feather / 10, '#ffb000', 78] : null;
   if (timer && game.mode !== 'dead') {
     ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(duck.x, duck.y - timer[2], 9, 0, 7); ctx.stroke();
     ctx.strokeStyle = timer[1]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(duck.x, duck.y - timer[2], 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, timer[0])); ctx.stroke();
@@ -1015,6 +1055,15 @@ function draw() {
   const vg = ctx.createRadialGradient(W / 2, (H - oy) / 2, Math.min(W, H) * .45, W / 2, (H - oy) / 2, Math.max(W, H + oy) * .75);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,25,.35)');
   ctx.fillStyle = vg; ctx.fillRect(0, -oy - 1, W, H + oy + 2);
+  if (banner.t > 0) {
+    banner.t -= 1 / 60;
+    const a = Math.min(1, banner.t * 2), sc = 1 + Math.max(0, banner.t - 1.2) * 1.5;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 120); ctx.scale(sc, sc);
+    ctx.font = '800 44px "Baloo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(banner.text, 0, 0);
+    const bgr = ctx.createLinearGradient(0, -22, 0, 22); bgr.addColorStop(0, '#ffffff'); bgr.addColorStop(1, banner.c);
+    ctx.fillStyle = bgr; ctx.fillText(banner.text, 0, 0); ctx.restore();
+  }
   if (flashT > 0) { ctx.fillStyle = 'rgba(255,245,220,' + (flashT * 2.2).toFixed(3) + ')'; ctx.fillRect(0, -oy - 1, W, H + oy + 2); }
 }
 function glow(x, y, r, c) { const gg = ctx.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, c); gg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
@@ -1140,6 +1189,74 @@ function drawDuck(x, y, d) {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(16.8, -42.8, 1, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,120,110,.4)'; ctx.beginPath(); ctx.ellipse(11.5, -34.5, 3.6, 2.1, 0, 0, 7); ctx.fill();
   ctx.restore();
+}
+function drawNinjaGear(x, y, d) {
+  ctx.save(); ctx.translate(x, y - (d.ground ? Math.abs(Math.sin(d.step)) * 1.6 : 0));
+  ctx.fillStyle = '#1d1d2b'; ctx.beginPath(); ctx.ellipse(12, -42, 12.5, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(16, -42, 3.4, 2.4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1a1a28'; ctx.beginPath(); ctx.arc(16.6, -42, 1.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8233f'; ctx.fillRect(0, -49, 24, 4);
+  const w = Math.sin(t * 18) * 4;
+  ctx.strokeStyle = '#e8233f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(1, -47); ctx.quadraticCurveTo(-10, -50 + w, -20, -46 - w); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1, -46); ctx.quadraticCurveTo(-8, -42 - w, -17, -38 + w); ctx.stroke();
+  if (Math.abs(d.vx) > 100) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-26 - k * 6, -16 - k * 9); ctx.lineTo(-42 - k * 6, -16 - k * 9); ctx.stroke(); } }
+  ctx.restore();
+}
+function drawRocket(x, y, d) {
+  ctx.save(); ctx.translate(x, y - 10); ctx.rotate(Math.max(-.35, Math.min(.35, d.vy / 900)));
+  glow(-20, -10, 30, 'rgba(120,200,255,.35)');
+  // flame
+  const fl = 18 + Math.random() * 10;
+  const fg = ctx.createLinearGradient(-22, 0, -22, fl); fg.addColorStop(0, '#fffbe0'); fg.addColorStop(.4, '#ffb347'); fg.addColorStop(1, 'rgba(255,80,30,0)');
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-28, -4); ctx.quadraticCurveTo(-22, fl, -16, -4); ctx.fill();
+  // rocket pack
+  const rg = ctx.createLinearGradient(-30, 0, -14, 0); rg.addColorStop(0, '#9aa6b5'); rg.addColorStop(.5, '#eef3f8'); rg.addColorStop(1, '#8793a3');
+  ctx.fillStyle = rg; roundRect(-30, -36, 16, 32, 7); ctx.fill();
+  ctx.fillStyle = '#e8233f'; ctx.beginPath(); ctx.moveTo(-30, -36); ctx.quadraticCurveTo(-22, -48, -14, -36); ctx.fill();
+  ctx.fillStyle = '#4fb0ff'; ctx.beginPath(); ctx.arc(-22, -24, 3.5, 0, 7); ctx.fill();
+  ctx.restore();
+  const tucked = { ...d, ground: false, sq: 0 };
+  drawDuck(x, y - 10, tucked);
+  ctx.save(); ctx.translate(x, y - 10);
+  // goggles
+  ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(2, -45); ctx.lineTo(23, -45); ctx.stroke();
+  const gg = ctx.createRadialGradient(15, -45, 1, 16, -44, 6); gg.addColorStop(0, '#e6f7ff'); gg.addColorStop(1, '#3a8fd0');
+  ctx.fillStyle = gg; ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(16, -44, 5.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawPhoenix(x, y, d) {
+  ctx.save(); ctx.translate(x, y - 18);
+  const flap = Math.sin(d.step * 1.4);
+  glow(0, -26, 90, 'rgba(255,120,30,.3)');
+  // tail plumes
+  for (let k = 0; k < 4; k++) {
+    const tg = ctx.createLinearGradient(-10, -20, -78, -10); tg.addColorStop(0, '#ffd54a'); tg.addColorStop(.6, '#ff6a1a'); tg.addColorStop(1, 'rgba(200,20,20,0)');
+    ctx.strokeStyle = tg; ctx.lineWidth = 6 - k; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-12, -22); ctx.bezierCurveTo(-34, -20 + k * 4, -50, -8 + k * 6 + flap * 4, -78 - k * 4, -14 + k * 9 + flap * 6); ctx.stroke();
+  }
+  // wings of flame
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(-2, -34); ctx.rotate(-.3 + flap * .6 * (side > 0 ? 1 : .8)); ctx.globalAlpha = side > 0 ? .95 : .7;
+    const wg = ctx.createLinearGradient(0, 0, -20, -56); wg.addColorStop(0, '#ffe680'); wg.addColorStop(.5, '#ff8a1f'); wg.addColorStop(1, '#d9261c');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(0, 0);
+    for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 - k * .32, r = 52 - k * 5; ctx.quadraticCurveTo(Math.cos(a + .15) * r * .8, Math.sin(a + .15) * r * .8, Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // body
+  const bg = ctx.createRadialGradient(-2, -32, 3, 0, -26, 24);
+  bg.addColorStop(0, '#fff4b8'); bg.addColorStop(.5, '#ff9a2e'); bg.addColorStop(1, '#c8321c');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, -26, 20, 12, -.15, 0, 7); ctx.fill();
+  // head and crest
+  const hg = ctx.createRadialGradient(20, -44, 2, 22, -40, 12); hg.addColorStop(0, '#fff4b8'); hg.addColorStop(1, '#ff7a1a');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(22, -40, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffd54a'; for (const [a, b] of [[14, -56], [19, -60], [25, -57]]) { ctx.beginPath(); ctx.moveTo(18, -48); ctx.quadraticCurveTo(a - 4, b + 4, a, b); ctx.quadraticCurveTo(a + 2, b + 6, 23, -48); ctx.fill(); }
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(30, -42); ctx.lineTo(41, -38); ctx.lineTo(30, -36); ctx.fill();
+  ctx.fillStyle = '#2a0a05'; ctx.beginPath(); ctx.arc(25, -42, 2.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(25.8, -42.8, .8, 0, 7); ctx.fill();
+  ctx.restore();
+  if (Math.random() < .5) parts.push({ x: x - 30 + (Math.random() - .5) * 20, y: y - 30 + (Math.random() - .5) * 20, vx: -40 - Math.random() * 40, vy: -20 - Math.random() * 30, life: .5, g: -60, c: ['#ffe680', '#ff8a1f', '#ff4d1a'][Math.random() * 3 | 0], r: 2 + Math.random() * 3, glow: 1 });
 }
 function drawDragon(x, y, d) {
   ctx.save(); ctx.translate(x, y - 16);
