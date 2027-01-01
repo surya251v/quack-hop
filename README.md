@@ -1,0 +1,10 @@
+# Quack Hop
+
+A voice-controlled duck game for the browser. Talk softly to make the duck walk, and make a louder sound to jump: the louder you are, the higher and farther it jumps.
+
+- Five pond levels with water gaps, raised steps, moving logs, crabs and leaping fish
+- Coins (the big ones float high, so you need a loud quack), a score and a saved best score
+- Works with a microphone, or with on-screen Walk and Jump buttons and the keyboard
+- Full-screen button, and landscape play on phones
+
+Open `index.html` in a browser served over https (for example GitHub Pages) and allow the microphone.
