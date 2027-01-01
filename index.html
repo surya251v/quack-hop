@@ -31,6 +31,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 2px;font-weight:
 canvas{display:block;width:100%;height:100%}
 .hud{position:absolute;inset:10px 12px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none;font-weight:700;color:#0e2a3a;font-size:15px}
 .hud span[hidden]{display:none}.hud span{background:rgba(8,24,44,.55);color:#fff;padding:3px 12px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.hud .steps{order:-1;flex-basis:100%;max-width:max-content;font-size:22px;padding:4px 16px;background:rgba(255,160,20,.85);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .hud .prog{flex:1 1 120px;height:12px;background:rgba(255,255,255,.6);border-radius:999px;overflow:hidden;padding:0}
 .hud .prog i{display:block;height:100%;width:0;background:var(--accent)}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(120% 90% at 50% 20%,rgba(20,70,110,.35),rgba(3,12,28,.78));color:#fff;text-align:center;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -109,13 +110,13 @@ body.max .stage{position:fixed;inset:0;z-index:50;aspect-ratio:auto;max-height:n
 <div class="stage" id="stage">
   <canvas id="cv" aria-label="Game: a duck crossing a pond course"></canvas>
   <div class="hud">
+    <span id="hMot" class="steps" hidden>0 steps</span>
     <span id="hLevel">Level 1</span>
     <span id="hLives">Lives 3</span>
     <span id="hCrumbs">Coins 0</span>
     <span id="hScore">Score 0</span>
     <span id="hBest">Best 0</span>
     <span id="hPow" hidden></span>
-    <span id="hMot" hidden>Motion: still</span>
     <span class="prog" aria-hidden="true"><i id="hProg"></i></span>
     <span class="mini" aria-hidden="true" title="Your voice"><i id="hVol"></i><b id="hW"></b><b id="hJ"></b></span>
     <button class="fsb" id="btnSnd" aria-pressed="true">Sound on</button>
@@ -787,7 +788,7 @@ function update(dt) {
   peak = Math.max(L, peak - dt * 0.6);
   meter(L);
   if (motionOn) {
-    const ms = motionState(), label = 'Motion: ' + ms + ' · ' + mot.total + ' steps';
+    const ms = motionState(), label = mot.total + ' steps · ' + ms;
     if (label !== mot.label) { mot.label = label; $('hMot').textContent = label; }
     if (mot.total >= mot.nextTune) { stepParty(mot.nextTune); mot.nextTune += 100; }
   }
